@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>定制影人 · 灯下影</title>
+<link rel="icon" href="./assets/flower-window.svg">
+<link rel="stylesheet" href="./assets/navigation.css">
+<link rel="stylesheet" href="./assets/craft.css">
+<link rel="stylesheet" href="./assets/studio.css">
+<script src="./assets/navigation.js" defer></script>
+<script src="./assets/studio.js" defer></script>
+</head>
+<body>
+<nav class="nav" aria-label="主导航"></nav>
+<main class="book">
+  <section class="tools">
+    <header>
+      <h1>定制影人</h1>
+      <button id="undo" disabled>撤销</button>
+      <button id="reset">还原</button>
+      <button id="save">导出</button>
+    </header>
+    <h2>选样 <small>从一身戏装起笔</small></h2>
+    <div id="styles" class="samples"></div>
+    <div class="row"><h2>搭配</h2><div id="parts"></div></div>
+    <div id="variants" class="samples"></div>
+    <div class="row"><h2>敷彩</h2><span id="pigment"></span></div>
+    <div id="paints"></div>
+    <div id="notice" role="status">选中部件后，挑一种颜色为它上色。</div>
+  </section>
+  <section class="window" aria-label="影人预览">
+    <div id="figure"></div>
+    <div class="signature"><span id="name"></span><b>灯下影</b></div>
+    <div class="try"><button id="pose" type="button" aria-pressed="false">试演身段</button><button id="random">随心搭配</button></div>
+  </section>
+</main>
+</body>
+</html>

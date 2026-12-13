@@ -1,0 +1,12 @@
+@font-face{font-family:Brush;src:url(craft.woff2) format("woff2");font-display:swap}
+:root{--ink:#fff1da;--serif:"Songti SC",STSong,SimSun,serif;--brush:Brush,STXingkai,KaiTi,var(--serif);--gold:#edc28d}
+*{box-sizing:border-box}
+body{margin:0;background:#09131f;color:var(--ink);font-family:var(--serif)}
+button,a{color:inherit;font:inherit;cursor:pointer}
+button{border:none;padding:0;background:none}
+:focus-visible{outline:2px solid #d08938;outline-offset:3px}
+.nav{padding-block:clamp(12px,2.7vh,28px);text-shadow:0 2px 6px #040914}
+.nav .nav__links{--ink-dim:#f4e4c8}
+.nav-note{color:var(--ink)}
+@media(max-height:520px){.nav{padding-block:5px}.nav .seal{width:38px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

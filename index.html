@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>灯下影 · 非遗皮影戏</title>
+<link rel="icon" href="./assets/flower-window.svg">
+<meta name="description" content="隔幕观影，亲手挑灯。看四折皮影戏，走过千年源流，搭配自己的影人。">
+<link rel="stylesheet" href="./assets/navigation.css">
+<script src="./assets/navigation.js" defer></script>
+<style>
+  @font-face{
+    font-family:"Ma Shan Zheng";
+    src:url("./assets/ma-shan-zheng-title.woff2") format("woff2");
+    font-style:normal;font-weight:400;font-display:swap;
+    unicode-range:U+4E0B,U+5F71,U+706F;
+  }
+  :root{
+    --deep:#0A0503;
+    --stage:#160C08;
+    --ink:#EFE4CE;
+    --ink-dim:#B7A88E;
+    --amber:#E8A44C;
+    --cinnabar:#B8352A;
+    --screen:#F3E0B8;
+    --line:rgba(239,228,206,.22);
+    --serif:"Noto Serif SC","Songti SC",STSong,"SimSun",serif;
+    --title-font:"Ma Shan Zheng","STXingkai","KaiTi",var(--serif);
+    --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB",sans-serif;
+    --mx:.5; --my:.5;
+    --px:0px; --py:0px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:var(--deep);
+    color:var(--ink);
+    font-family:var(--sans);
+    overflow:hidden;
+    cursor:none;
+  }
+  body.touch{cursor:auto}
+  @media (hover:none){
+    .lamp{display:none}
+  }
+  img{display:block;max-width:100%}
+
+  /* ---------- 跟随鼠标的油灯 ---------- */
+  .lamp{
+    position:fixed;left:0;top:0;width:0;height:0;z-index:900;
+    pointer-events:none;
+    transform:translate3d(0,0,0);
+    will-change:transform;
+  }
+  .lamp__glow{
+    position:absolute;left:50%;top:50%;
+    width:640px;height:640px;margin:-320px 0 0 -320px;
+    border-radius:50%;
+    background:radial-gradient(circle,
+      rgba(255,196,110,.24) 0%,
+      rgba(232,164,76,.14) 18%,
+      rgba(184,53,42,.07) 38%,
+      rgba(0,0,0,0) 68%);
+    mix-blend-mode:screen;
+    filter:blur(2px);
+  }
+  .lamp__core{
+    position:absolute;left:50%;top:50%;
+    width:26px;height:26px;margin:-13px 0 0 -13px;
+  }
+  .lamp__flame{
+    position:absolute;left:50%;top:50%;
+    width:15px;height:22px;margin:-15px 0 0 -7.5px;
+    border-radius:50% 50% 46% 46%/62% 62% 38% 38%;
+    background:radial-gradient(ellipse at 50% 72%,
+      #FFF6DC 0%, #FFD37E 28%, #F09A32 55%, rgba(200,60,32,.78) 78%, rgba(160,40,20,0) 100%);
+    box-shadow:0 0 14px 3px rgba(255,168,72,.55), 0 0 42px 12px rgba(232,130,40,.22);
+    transform-origin:50% 100%;
+    animation:flicker 2.6s ease-in-out infinite;
+  }
+  .lamp__wick{
+    position:absolute;left:50%;top:calc(50% + 6px);
+    width:2px;height:9px;margin-left:-1px;
+    background:linear-gradient(to bottom,rgba(60,20,10,.9),rgba(60,20,10,0));
+    border-radius:1px;
+  }
+  @keyframes flicker{
+    0%,100%{transform:scale(1) rotate(-1deg)}
+    22%{transform:scale(1.06,.94) rotate(1.4deg)}
+    46%{transform:scale(.94,1.07) rotate(-1.8deg)}
+    72%{transform:scale(1.03,.97) rotate(.8deg)}
+  }
+
+  /* ---------- 尘埃画布 ---------- */
+  #dust{position:fixed;inset:0;z-index:850;pointer-events:none;mix-blend-mode:screen}
+
+  /* ================= 片头：剪纸皮影影片 ================= */
+  #intro{
+    position:fixed;inset:0;z-index:600;
+    background:var(--deep);
+    transition:opacity .85s ease, visibility .85s;
+  }
+  #intro.done{opacity:0;visibility:hidden}
+
+  .stage{position:absolute;inset:0;overflow:hidden;background:var(--deep)}
+  .film{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;display:block;
+    opacity:0;z-index:0;
+    transition:opacity .55s ease;
+    will-change:opacity;
+  }
+  /* 交叉溶解：新一段淡入时上一段仍在其下播放，不露黑帧 */
+  .film.is-active{opacity:1;z-index:1}
+
+  /* 遮住左上角 AI 生成水印 */
+  .mark-hide{
+    position:absolute;left:0;top:0;z-index:2;pointer-events:none;
+    width:clamp(88px,9vw,132px);height:clamp(34px,3.6vw,52px);
+    background:linear-gradient(135deg,var(--deep) 0%,var(--deep) 58%,rgba(10,5,3,0) 100%);
+  }
+
+  /* 片头压暗与油灯提亮 */
+  .intro__vig{
+    position:absolute;inset:0;pointer-events:none;z-index:3;
+    background:
+      radial-gradient(125% 95% at 50% 44%, rgba(0,0,0,0) 38%, rgba(10,5,3,.32) 76%, rgba(10,5,3,.82) 100%),
+      linear-gradient(to top, rgba(10,5,3,.9) 0%, rgba(10,5,3,.12) 26%, rgba(10,5,3,0) 52%),
+      linear-gradient(to bottom, rgba(10,5,3,.38) 0%, rgba(10,5,3,0) 12%);
+  }
+  .intro__light{
+    position:absolute;inset:0;pointer-events:none;z-index:4;
+    background:radial-gradient(circle 420px at calc(var(--mx)*100%) calc(var(--my)*100%),
+      rgba(255,182,92,.14) 0%, rgba(232,140,60,.05) 45%, rgba(0,0,0,0) 72%);
+    mix-blend-mode:screen;
+    animation:breath 3.6s ease-in-out infinite;
+  }
+  @keyframes breath{0%,100%{opacity:.72}42%{opacity:1}58%{opacity:.9}71%{opacity:1}84%{opacity:.78}}
+
+  .intro__ui{
+    position:absolute;inset:0;z-index:5;pointer-events:none;
+    padding:clamp(20px,3.2vw,44px);
+    display:flex;flex-direction:column;justify-content:space-between;
+  }
+  .intro__top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+  .brandline{
+    display:flex;align-items:center;gap:10px;
+    font-family:var(--serif);font-weight:600;
+    font-size:12px;letter-spacing:.34em;color:var(--ink-dim);
+  }
+  .brandline i{display:block;flex:none;width:22px;height:1px;background:var(--line)}
+  .brandline__name{
+    font-family:var(--title-font);font-size:17px;font-weight:400;
+    letter-spacing:.1em;color:var(--ink);white-space:nowrap;
+  }
+  .skip{
+    pointer-events:auto;
+    background:none;border:0;cursor:none;
+    font-family:var(--serif);font-size:12.5px;letter-spacing:.26em;
+    color:var(--ink-dim);
+    padding:8px 4px;position:relative;
+    transition:color .35s ease;
+  }
+  .skip::after{
+    content:"";position:absolute;left:4px;right:4px;bottom:2px;height:1px;
+    background:var(--amber);transform:scaleX(0);transform-origin:left;
+    transition:transform .4s cubic-bezier(.2,.8,.2,1);
+  }
+  .skip:hover{color:var(--ink)}
+  .skip:hover::after{transform:scaleX(1)}
+  .skip{
+    text-shadow:0 2px 12px rgba(0,0,0,.85);
+    background:rgba(10,5,3,.32);
+    border-radius:999px;
+    padding:8px 16px;
+  }
+  .intro__top-right{display:flex;align-items:center;gap:16px}
+  /* 配乐开关：细线圆角，与跳过同族，不抢画面 */
+  .sound{
+    pointer-events:auto;cursor:none;
+    display:flex;align-items:center;gap:8px;
+    background:rgba(10,5,3,.32);
+    border:1px solid rgba(239,228,206,.28);
+    border-radius:999px;
+    padding:7px 14px;
+    color:var(--ink-dim);
+    font-family:var(--serif);font-size:12px;letter-spacing:.18em;
+    text-shadow:0 2px 12px rgba(0,0,0,.85);
+    transition:color .35s ease, border-color .35s ease, background .35s ease;
+  }
+  .sound .sound__ico{opacity:.46;transition:opacity .35s ease}
+  .sound:hover{color:var(--ink);border-color:rgba(232,164,76,.55)}
+  .sound.on{color:var(--amber);border-color:rgba(232,164,76,.5);background:rgba(232,164,76,.09)}
+  .sound.on .sound__ico{opacity:1;animation:notePulse 1.8s ease-in-out infinite}
+  @keyframes notePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.16)}}
+
+  .intro__bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
+  .shot-copy{max-width:min(52ch,56vw)}
+  .shot-copy .eyebrow{
+    display:flex;align-items:center;gap:12px;
+    font-family:var(--sans);font-weight:300;
+    font-size:11px;letter-spacing:.28em;color:var(--amber);
+    margin-bottom:10px;
+  }
+  .shot-copy .eyebrow em{
+    font-style:normal;font-family:var(--serif);font-weight:600;
+    font-size:13px;letter-spacing:.18em;color:var(--ink);
+  }
+  .shot-copy .eyebrow i{width:26px;height:1px;background:var(--amber);font-style:normal;opacity:.6}
+  .shot-copy p{
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(17px,2vw,27px);line-height:1.6;letter-spacing:.06em;
+    color:var(--ink);text-shadow:0 2px 18px rgba(0,0,0,.65);
+    transition:opacity .4s ease, transform .4s ease;
+  }
+  .shot-copy p.out{opacity:0;transform:translateY(7px)}
+
+  /* 机位条：多视角的直观体现，可点击 */
+  .viewbar{display:flex;align-items:flex-end;gap:7px;pointer-events:auto}
+  .viewtab{
+    appearance:none;border:0;background:none;cursor:none;
+    padding:0 0 8px;position:relative;
+    display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+    color:rgba(239,228,206,.4);
+    font-family:var(--serif);font-weight:600;
+    font-size:11.5px;letter-spacing:.16em;
+    transition:color .5s ease, transform .5s cubic-bezier(.2,.8,.2,1);
+  }
+  .viewtab::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
+    background:rgba(239,228,206,.18);
+    transform-origin:left;transition:background .5s ease, transform .5s ease;
+  }
+  .viewtab b{
+    font-family:var(--sans);font-weight:300;font-size:9px;letter-spacing:.1em;
+    opacity:.55;
+  }
+  .viewtab:hover{color:var(--ink-dim)}
+  .viewtab.is-active{color:var(--amber);transform:translateY(-3px)}
+  .viewtab.is-active::after{background:var(--amber);transform:scaleY(2)}
+  .viewtab.is-active b{opacity:1}
+
+  .hint{
+    position:absolute;left:50%;top:24%;
+    transform:translate(-50%,-50%);z-index:5;
+    font-family:var(--serif);font-size:13px;letter-spacing:.24em;
+    color:rgba(239,228,206,.62);
+    text-align:center;line-height:2.1;
+    pointer-events:none;
+    transition:opacity .8s ease;
+  }
+  .hint.gone{opacity:0}
+  .hint span{display:block;font-family:var(--sans);font-weight:300;font-size:11px;letter-spacing:.18em;color:rgba(239,228,206,.36)}
+
+  /* 开幕：两片幕布 */
+  .curtain{position:absolute;top:0;bottom:0;width:50.4%;background:var(--deep);z-index:620;pointer-events:none;visibility:hidden;
+    transition:transform 1.5s cubic-bezier(.76,0,.24,1), visibility 0s}
+  #intro.opening .curtain{visibility:visible}
+  .curtain--l{left:0}
+  .curtain--r{right:0}
+  #intro.opening .curtain--l{transform:translateX(-100%)}
+  #intro.opening .curtain--r{transform:translateX(100%)}
+
+  /* ================= 首页：水墨戏台 ================= */
+  #home{
+    position:fixed;inset:0;z-index:1;
+    opacity:0;visibility:hidden;
+    transition:opacity .95s ease;
+    overflow:hidden;
+    overflow:clip;
+  }
+  #home.on{opacity:1;visibility:visible}
+
+  #home .bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  #home .bg__scene{position:absolute;inset:-3%;will-change:transform}
+  #home .bg img{width:100%;height:100%;object-fit:cover;will-change:transform;
+    animation:heroKb 34s ease-in-out infinite alternate}
+  @keyframes heroKb{
+    from{transform:scale(1.04) translate(.5%,.3%)}
+    to{transform:scale(1.12) translate(-.8%,-.5%)}
+  }
+  /* 遮住生成图右下角水印 */
+  .home-mark-hide{
+    position:absolute;right:0;bottom:0;z-index:1;pointer-events:none;
+    width:clamp(104px,11vw,168px);height:clamp(40px,4.2vw,62px);
+    background:linear-gradient(315deg,rgba(5,13,26,.98) 0%,rgba(5,13,26,.9) 48%,rgba(5,13,26,0) 100%);
+  }
+
+  .home-tint{position:absolute;inset:0;pointer-events:none;z-index:1}
+  .tint-cool{
+    position:absolute;inset:0;
+    background:linear-gradient(155deg,rgba(10,28,52,.32) 0%,rgba(6,18,36,.1) 46%,rgba(8,24,46,.4) 100%);
+    mix-blend-mode:multiply;transition:opacity 1.5s ease;
+  }
+  .tint-warm{
+    position:absolute;inset:0;
+    background:
+      radial-gradient(38% 54% at 50% 56%,rgba(232,85,45,.3) 0%,rgba(198,66,30,.1) 48%,rgba(198,66,30,0) 80%),
+      radial-gradient(54% 46% at 50% 40%,rgba(242,162,75,.16) 0%,rgba(242,162,75,0) 74%);
+    mix-blend-mode:screen;opacity:.42;transition:opacity 1.5s ease;
+  }
+  #home.lit .tint-cool{opacity:.55}
+  #home.lit .tint-warm{opacity:1}
+
+  #home .vig{
+    position:absolute;inset:0;z-index:2;pointer-events:none;
+    background:
+      radial-gradient(122% 94% at 50% 46%,rgba(0,0,0,0) 32%,rgba(5,14,28,.5) 72%,rgba(3,9,20,.94) 100%),
+      linear-gradient(to top,rgba(3,9,20,.84),rgba(3,9,20,0) 30%),
+      linear-gradient(to bottom,rgba(3,9,20,.58),rgba(3,9,20,0) 18%);
+  }
+  #home .light{
+    position:absolute;inset:0;z-index:3;mix-blend-mode:screen;pointer-events:none;
+    background:radial-gradient(circle 430px at calc(var(--mx)*100%) calc(var(--my)*100%),
+      rgba(242,162,75,.17) 0%,rgba(232,85,45,.06) 44%,rgba(0,0,0,0) 72%);
+  }
+
+  /* ---------- 影人操纵：签子、幕布投影、牵引点 ---------- */
+  .puppet-rig{
+    position:absolute;left:50%;bottom:14%;z-index:5;
+    height:clamp(300px,65vh,690px);aspect-ratio:1104/1176;
+    transform:translate3d(calc(-50% + var(--px,0px)),var(--py,0px),0);
+    touch-action:none;cursor:grab;perspective:1500px;
+    -webkit-user-select:none;user-select:none;-webkit-user-drag:none;
+    transition:transform 1.15s cubic-bezier(.2,.82,.2,1);
+  }
+  #home img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+  .puppet-rig.dragging{transition:none;cursor:grabbing;z-index:8}
+  .puppet-motion{
+    position:absolute;inset:0;
+    transform:translateY(var(--walk-rise,0px)) rotate(calc(var(--tilt,0) * 1deg))
+      rotateY(var(--turn,0deg)) scaleX(var(--walk-facing,1));
+    transform-origin:50% 92%;
+    transition:transform 1.05s cubic-bezier(.62,.02,.24,1);
+  }
+  .puppet-rig.dragging .puppet-motion,
+  .puppet-rig[data-pose="walk"] .puppet-motion,
+  .puppet-rig[data-pose="walk"]{transition:none}
+  #home.walking,.puppet-rig[data-pose="walk"]{touch-action:pan-y pinch-zoom}
+  .puppet-rig[data-facing="left"]{--walk-facing:-1}
+  .puppet-art{
+    position:absolute;inset:0;pointer-events:none;
+    filter:saturate(.96) brightness(.96) drop-shadow(5px 10px 11px rgba(8,5,4,.58));
+    transition:filter 1.15s ease;
+  }
+  #home.lit .puppet-art{
+    filter:saturate(1.04) brightness(1.03) drop-shadow(0 0 28px rgba(237,140,62,.4)) drop-shadow(5px 10px 11px rgba(8,5,4,.48));
+  }
+  .puppet{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+  .puppet-foot{
+    position:absolute;left:56.884%;top:84.184%;width:20.652%;height:15.136%;
+  }
+  .puppet-foot--far{transform-origin:29% 22%}
+  .puppet-foot--near{transform-origin:58% 20%}
+  /* 提灯的袖臂绕腰花下的关节转动。 */
+  .puppet-arm,.puppet-lantern{position:absolute;inset:0}
+  .puppet-arm{transform-origin:73.3% 34%}
+  .puppet-rig[data-pose="walk"] .puppet-arm{transform:rotate(var(--walk-arm,0deg))}
+  .lantern-glow{
+    position:absolute;left:82.7%;top:40.2%;width:24%;aspect-ratio:1;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,198,105,.6),rgba(236,112,48,.24) 42%,transparent 72%);
+    transform:translate(-50%,-50%);filter:blur(5px);opacity:0;
+    transition:opacity .55s ease;
+  }
+  /* 原素材自带亮芯，用同一灯面盖出未点亮的纸色。 */
+  .lantern-paper--unlit{
+    clip-path:url(#lanternPaperClip);
+    filter:brightness(.45) sepia(.32) saturate(.78);
+    transition:opacity .45s ease;
+  }
+  #home.lit .lantern-paper--unlit{opacity:0}
+  #home.lit .lantern-glow{opacity:1}
+  /* 三个可点击操纵节点 */
+  .joint{
+    position:absolute;z-index:9;width:14px;height:14px;padding:0;border-radius:50%;
+    border:1px solid rgba(255,231,184,.85);cursor:pointer;pointer-events:auto;
+    background:radial-gradient(circle at 34% 30%,#FFF2D6,#D98A38 62%,#8A4A1E);
+    box-shadow:0 0 12px rgba(242,162,75,.8),0 0 0 3px rgba(10,5,3,.35);
+    transition:transform .35s ease,box-shadow .35s ease,opacity .4s ease;
+  }
+  .joint::after{
+    content:attr(data-label);position:absolute;left:50%;top:-24px;transform:translateX(-50%);
+    white-space:nowrap;font-family:var(--sans);font-size:10px;letter-spacing:.18em;
+    color:rgba(255,232,194,.9);text-shadow:0 2px 8px rgba(0,0,0,.95);
+    opacity:0;transition:opacity .3s ease;
+  }
+  .joint:hover,.joint:focus-visible{transform:scale(1.35);box-shadow:0 0 20px rgba(242,162,75,1),0 0 0 3px rgba(10,5,3,.45);outline:none}
+  .joint:hover::after,.joint:focus-visible::after,.joint.is-active::after{opacity:1}
+  .joint.is-active{box-shadow:0 0 18px rgba(255,190,92,.95),0 0 0 3px rgba(10,5,3,.45)}
+  .puppet-rig[data-pose="turn"] .joint::after,
+  .puppet-rig[data-facing="left"] .joint::after{transform:translateX(-50%) scaleX(-1)}
+  .joint--hand{left:85.45%;top:27.2%}
+  .joint--waist{left:65.2%;top:47.2%}
+  .joint--hem{left:75.6%;top:70.8%}
+  .joint{translate:-50% -50%}
+  .joint:focus-visible{outline:2px solid var(--screen);outline-offset:3px}
+  .rods{
+    position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;
+  }
+  .rods line{stroke-width:.64;stroke-opacity:.54;stroke-linecap:round}
+  .rig-hint{
+    position:absolute;left:50%;top:46%;z-index:9;background:transparent;padding:0;cursor:pointer;
+    width:clamp(66px,6vw,86px);height:clamp(66px,6vw,86px);border-radius:50%;
+    border:1px solid rgba(242,162,75,.5);
+    display:grid;place-items:center;
+    font-family:var(--serif);font-size:15px;letter-spacing:.08em;color:var(--screen);
+    text-shadow:0 2px 10px rgba(0,0,0,.9);
+    animation:rigPulse 3.4s ease-in-out infinite;
+    transition:opacity .5s ease;
+  }
+  .rig-hint::after{
+    content:"点击换身段";position:absolute;top:calc(100% + 10px);left:50%;
+    transform:translateX(-50%);white-space:nowrap;
+    font-family:var(--sans);font-weight:300;font-size:10px;letter-spacing:.18em;
+    color:rgba(243,224,184,.72);text-shadow:0 2px 10px rgba(0,0,0,.9);
+  }
+  @keyframes rigPulse{
+    0%,100%{opacity:.6;box-shadow:0 0 18px rgba(232,85,45,.28),inset 0 0 14px rgba(232,85,45,.12)}
+    50%{opacity:1;box-shadow:0 0 34px rgba(232,85,45,.55),inset 0 0 22px rgba(232,85,45,.24)}
+  }
+  .puppet-rig.dragging .rig-hint,
+  .puppet-rig.touched .rig-hint{opacity:0;animation:none;pointer-events:none}
+  .puppet-rig .rig-hint:focus-visible{opacity:1;outline:2px solid var(--screen);outline-offset:3px}
+
+  /* 戏文：操纵时浮现 */
+  .stage-verse{
+    position:absolute;left:50%;top:15%;z-index:6;pointer-events:none;white-space:nowrap;
+    transform:translate(-50%,10px);
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(16px,1.9vw,25px);letter-spacing:.36em;color:var(--screen);
+    text-shadow:0 0 26px rgba(232,85,45,.7),0 2px 12px rgba(0,0,0,.9);
+    opacity:0;transition:opacity .9s ease,transform .9s ease;
+  }
+  #home.lit .stage-verse,
+  .puppet-rig.touched ~ .stage-verse{opacity:1;transform:translate(-50%,0)}
+
+  /* 剪纸飞蝶：挑灯时从灯边飞出 */
+  .butterflies{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+  .bf{position:absolute;left:42%;top:40%;width:30px;height:26px;opacity:0;
+    filter:drop-shadow(0 0 9px rgba(232,85,45,.6))}
+  .bf svg{width:100%;height:100%;display:block}
+  #home.lit .bf{animation:bfFly 4.4s cubic-bezier(.22,.7,.3,1) forwards}
+  .bf:nth-child(2){--bx:150px;--by:-172px;--br:34deg;animation-delay:.28s;width:24px}
+  .bf:nth-child(3){--bx:-126px;--by:-146px;--br:-42deg;animation-delay:.55s;width:22px}
+  .bf:nth-child(4){--bx:212px;--by:-96px;--br:58deg;animation-delay:.82s;width:18px}
+  .bf:nth-child(1){--bx:96px;--by:-208px;--br:18deg}
+  @keyframes bfFly{
+    0%{opacity:0;transform:translate(0,0) scale(.45) rotate(-18deg)}
+    14%{opacity:.95}
+    72%{opacity:.8}
+    100%{opacity:0;transform:translate(var(--bx),var(--by)) scale(1.05) rotate(var(--br))}
+  }
+
+  .hero-left{
+    position:absolute;left:clamp(26px,6vw,96px);top:50%;
+    transform:translateY(-50%);z-index:6;
+    width:clamp(250px,31vw,440px);
+  }
+  .hero-left.fade{opacity:0;transform:translateY(calc(-50% + 18px))}
+  #home.on .hero-left.fade{opacity:1;transform:translateY(-50%)}
+  .hero-kicker{
+    display:flex;align-items:center;gap:12px;margin-bottom:clamp(18px,2.6vh,30px);
+    font-family:var(--sans);font-weight:300;font-size:11px;letter-spacing:.3em;
+    color:rgba(243,224,184,.68);
+  }
+  .hero-kicker i{width:30px;height:1px;background:var(--amber);opacity:.75;font-style:normal}
+  .hero-title{margin:0}
+  .hero-title picture{display:block}
+  .hero-title img{
+    display:block;width:auto;height:clamp(176px,37vh,344px);
+    filter:drop-shadow(0 3px 12px rgba(0,0,0,.45));
+  }
+  .hero-en{
+    margin-top:14px;margin-bottom:clamp(22px,3.2vh,36px);
+    font-family:var(--sans);font-weight:300;font-size:10px;letter-spacing:.4em;
+    color:rgba(183,168,142,.6);text-transform:uppercase;
+  }
+  .hero-copy p{
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(17px,1.9vw,26px);line-height:1.72;letter-spacing:.05em;
+    color:var(--ink);margin-bottom:clamp(16px,2.4vh,26px);
+    text-shadow:0 2px 18px rgba(0,0,0,.65);
+  }
+  .hero-copy p em{font-style:normal;color:var(--amber)}
+  .hero-copy .sub{
+    font-family:var(--sans);font-weight:300;
+    font-size:clamp(10.5px,.92vw,12.5px);letter-spacing:.16em;line-height:2;
+    color:rgba(183,168,142,.86);margin-bottom:clamp(22px,3vh,34px);max-width:42ch;
+  }
+  .cta{
+    display:inline-flex;align-items:center;gap:12px;
+    padding:13px 26px;
+    border:1px solid rgba(239,228,206,.42);border-radius:999px;
+    background:rgba(22,12,8,.28);
+    backdrop-filter:blur(3px);
+    color:var(--ink);text-decoration:none;
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(12px,1.05vw,14px);letter-spacing:.22em;
+    cursor:none;
+    transition:border-color .4s ease, background .4s ease, transform .6s cubic-bezier(.2,.8,.2,1), box-shadow .4s ease;
+  }
+  .cta svg{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+  .cta:hover{
+    border-color:var(--amber);
+    background:rgba(232,164,76,.12);
+    transform:translateY(-2px);
+    box-shadow:0 12px 34px -12px rgba(232,164,76,.55);
+  }
+  .cta:hover svg{transform:translateX(5px)}
+
+  /* 底部操纵台：像艺人手边的一块木板 */
+  .deck{
+    position:absolute;left:50%;bottom:clamp(18px,3vh,34px);z-index:7;
+    transform:translateX(-50%);
+    display:flex;align-items:center;gap:clamp(8px,1.4vw,20px);
+    padding:9px 18px;border:1px solid rgba(232,164,76,.24);border-radius:999px;
+    background:rgba(6,14,28,.6);backdrop-filter:blur(10px);
+    box-shadow:0 18px 44px -22px rgba(0,0,0,.9);
+    font-family:var(--serif);white-space:nowrap;
+    transition:opacity 1s ease,transform 1s cubic-bezier(.16,.9,.24,1);
+  }
+  .deck.fade{opacity:0;transform:translateX(-50%) translateY(16px)}
+  #home.on .deck.fade{opacity:1;transform:translateX(-50%) translateY(0)}
+  .deck__label{
+    font-size:11px;letter-spacing:.24em;color:rgba(243,224,184,.62);
+    padding-right:clamp(8px,1.2vw,16px);
+    border-right:1px solid rgba(239,228,206,.14);
+  }
+  .pose{
+    appearance:none;border:0;background:none;cursor:none;
+    font-family:var(--serif);font-size:12px;letter-spacing:.18em;
+    color:rgba(239,228,206,.52);padding:7px 9px;position:relative;
+    transition:color .35s ease,transform .35s ease;
+  }
+  .pose::after{
+    content:"";position:absolute;left:9px;right:9px;bottom:2px;height:1px;
+    background:var(--amber);transform:scaleX(0);transform-origin:left;
+    transition:transform .4s cubic-bezier(.2,.8,.2,1);
+  }
+  .pose:hover{color:var(--ink)}
+  .pose.is-active{color:var(--amber)}
+  .pose.is-active::after{transform:scaleX(1)}
+  .deck__sep{width:1px;height:18px;background:rgba(239,228,206,.14)}
+
+  .fade{opacity:0;transform:translateY(14px);transition:opacity 1s ease,transform 1s cubic-bezier(.16,.9,.24,1)}
+  #home.on .fade{opacity:1;transform:translateY(0)}
+  #home.on .nav{transition-delay:.15s}
+  #home.on .deck{transition-delay:.8s}
+
+  @media (min-width:761px){
+    #home .nav{padding-block:clamp(14px,2.4vh,29px)}
+    #home .seal{width:clamp(42px,3.8vw,54px)}
+  }
+  @media (min-width:761px) and (max-height:740px){
+    .hero-title img{height:34vh}
+    .hero-copy p{line-height:1.45;margin-bottom:12px}
+    .hero-en{margin-block:10px 14px}
+    .hero-copy .sub{margin-bottom:14px}
+  }
+  @media (max-width:900px){
+    .hero-left{left:5vw;width:38vw}
+    .puppet-rig{left:62%;height:min(61vh,62vw,690px)}
+    .hero-title img{height:clamp(142px,33vh,254px)}
+    .hero-copy .sub{font-size:10px}
+  }
+  @media (min-width:761px) and (max-height:600px){
+    #home .seal{width:38px}
+    .hero-left{top:55%}
+    .hero-title img{height:31vh}
+    .hero-kicker,.hero-copy .sub{display:none}
+    .hero-copy p{font-size:17px}
+    .hero-en{margin-block:6px 10px}
+    .cta{padding:9px 18px}
+  }
+  @media (max-width:760px){
+    .sound{padding:6px 10px;font-size:10.5px;letter-spacing:.08em}
+    #home{
+      display:grid;grid-template-rows:minmax(auto,1fr) auto auto;align-items:center;justify-items:center;
+      gap:12px;padding:92px 20px 12px;overflow:hidden auto;
+    }
+    .puppet-rig{
+      position:relative;left:auto;bottom:auto;
+      height:clamp(180px,min(82vw,calc(100dvh - 440px)),360px);
+      transform:translate3d(var(--px,0px),var(--py,0px),0);
+    }
+    .joint::before{content:"";position:absolute;inset:-15px}
+    .hero-left{position:relative;inset:auto;width:100%}
+    .hero-left.fade{transform:translateY(18px)}
+    #home.on .hero-left.fade{transform:none}
+    .hero-kicker{margin-bottom:8px}
+    .hero-title img{width:min(72vw,266px);height:auto;aspect-ratio:960 / 319}
+    .hero-en{margin-top:8px;margin-bottom:9px}
+    .hero-copy p{font-size:15px;line-height:1.5;margin-bottom:9px}
+    .hero-copy .sub{font-size:10px;line-height:1.6;margin-bottom:10px}
+    .cta{padding:9px 18px;font-size:11px}
+    .rods{display:none}
+    .deck{position:relative;inset:auto;gap:6px;padding:3px 10px;max-width:100%}
+    .deck.fade{transform:translateY(16px)}
+    #home.on .deck.fade{transform:none}
+    .deck__label{display:none}
+    .pose{font-size:11px;min-width:44px;min-height:44px;padding:6px 7px;letter-spacing:.1em}
+    .stage-verse{top:68px;font-size:14px;letter-spacing:.22em}
+    .intro__bottom{flex-direction:column;align-items:flex-start;gap:18px}
+    .shot-copy{max-width:none}
+    .viewbar{gap:5px}
+    .viewtab{font-size:10px;letter-spacing:.08em}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.2s !important}
+    .lamp__flame{animation:none}
+    .intro__light{animation:none}
+    .cam,.mote,.flame-shape,.halo,.glow-breath,#home .bg img{animation:none !important}
+    .arm--front,.arm--back,.tassel,.rod-hand{animation:none !important}
+    .rig-hint,.bf{animation:none !important}
+    .rig-hint{opacity:.8}
+    #intro{display:none}
+    #home{opacity:1;visibility:visible}
+    .hero-left.fade{opacity:1;transform:translateY(-50%)}
+    .deck.fade{opacity:1;transform:translateX(-50%)}
+    .nav.fade{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- 跟随鼠标的油灯 -->
+<div class="lamp" id="lamp" aria-hidden="true">
+  <div class="lamp__glow"></div>
+  <div class="lamp__core">
+    <div class="lamp__flame"></div>
+    <div class="lamp__wick"></div>
+  </div>
+</div>
+<canvas id="dust" aria-hidden="true"></canvas>
+
+<section id="intro" aria-label="皮影戏片头">
+
+  <div class="stage" id="stage">
+    <video class="film is-active" data-ch="0" src="./videos/Chinese_shadow_puppetry_meets__2026-11-28T07-33-08.mp4" muted playsinline preload="none" aria-label="片头第一幕：灯起"></video>
+    <video class="film" data-ch="1" src="./videos/Chinese_shadow_puppetry_meets__2026-11-28T07-43-05.mp4" muted playsinline preload="none" aria-label="片头第二幕：皮影登场"></video>
+    <video class="film" data-ch="2" src="./videos/Cinematic_fantasy_in_Chinese_p_2026-11-28T07-45-54.mp4" muted playsinline preload="none" aria-label="片头第三幕：楼阁展开"></video>
+    <video class="film" data-ch="3" src="./videos/Chinese_shadow_puppetry_meets__2026-11-28T07-49-10.mp4" muted playsinline preload="none" aria-label="片头第四幕：落幕"></video>
+    <div class="mark-hide" aria-hidden="true"></div>
+  </div>
+
+  <div class="intro__vig"></div>
+  <div class="intro__light"></div>
+
+  <div class="intro__ui">
+    <div class="intro__top">
+      <div class="brandline"><img width="38" height="38" src="./assets/flower-window.svg" alt=""><span><span class="brandline__name">灯下影</span> · 非遗皮影</span></div>
+      <div class="intro__top-right">
+        <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="开启古风配乐">
+          <svg class="sound__ico" width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M6 11.2V3.8l7-1.6v7.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="4" cy="11.6" rx="2.2" ry="1.7" fill="currentColor"/>
+            <ellipse cx="11" cy="10" rx="2.2" ry="1.7" fill="currentColor"/>
+          </svg>
+          <span>配乐</span>
+        </button>
+        <button class="skip" id="skip" type="button">跳过片头</button>
+      </div>
+    </div>
+    <div class="intro__bottom">
+      <div class="shot-copy" id="shotCopy">
+        <div class="eyebrow"><em id="shotNo">01</em><i></i><span id="shotView">灯起</span></div>
+        <p id="shotLine">一灯点亮，千年开场。</p>
+      </div>
+      <div class="viewbar" id="viewbar" role="tablist" aria-label="切换片头段落"></div>
+    </div>
+  </div>
+
+  <div class="hint" id="hint">一盏灯，一台戏<span>点击画面 · 切换场景</span></div>
+
+  <div class="curtain curtain--l"></div>
+  <div class="curtain curtain--r"></div>
+</section>
+
+<!-- 首页 -->
+<main id="home">
+  <div class="bg"><div class="bg__scene"><img id="homeBg" src="./assets/A_cinematic_Chinese_ink_wash_a_2026-11-28T08-57-21.png" alt="月夜下的水墨戏台，中央一方透光的幕布"></div></div>
+  <div class="home-mark-hide" aria-hidden="true"></div>
+  <div class="home-tint"><div class="tint-cool"></div><div class="tint-warm"></div></div>
+  <div class="vig"></div>
+  <div class="light"></div>
+
+  <div class="puppet-rig" id="puppetRig" role="group" aria-label="影人操纵">
+    <div class="puppet-motion">
+      <svg class="rods" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="rodGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#8A5528"/><stop offset="1" stop-color="#F3D8A6"/></linearGradient></defs>
+        <line x1="73.3" y1="34" x2="130" y2="128" stroke="url(#rodGrad)"/>
+        <line x1="65.2" y1="47.2" x2="136" y2="138" stroke="url(#rodGrad)"/>
+      </svg>
+      <div class="puppet-art">
+        <img class="puppet-foot puppet-foot--far" id="footFar" src="./assets/fox-puppet-foot-far.webp" alt="" draggable="false">
+        <img class="puppet-foot puppet-foot--near" id="footNear" src="./assets/fox-puppet-foot-near.webp" alt="" draggable="false">
+        <div class="puppet-arm" id="puppetArm">
+          <div class="puppet-lantern">
+            <svg width="0" height="0" aria-hidden="true" focusable="false">
+              <defs>
+                <clipPath id="lanternPaperClip" clipPathUnits="objectBoundingBox">
+                  <path transform="scale(0.0009057971 0.0008503401)" d="M899 400 C878 402 855 416 846 432 C834 446 832 469 838 484 C845 499 855 508 873 517 C897 530 929 538 955 535 C976 533 990 508 991 483 C993 461 985 444 969 434 C947 427 919 415 899 400 Z"/>
+                </clipPath>
+              </defs>
+            </svg>
+            <span class="lantern-glow" aria-hidden="true"></span>
+            <img class="puppet" src="./assets/fox-puppet-hd-lantern.webp" alt="" draggable="false">
+            <img class="puppet lantern-paper--unlit" src="./assets/fox-puppet-hd-lantern.webp" alt="" draggable="false">
+          </div>
+          <img class="puppet" src="./assets/fox-puppet-hd-arm.webp" alt="" draggable="false">
+          <button class="joint joint--hand is-active" type="button" data-pose="lantern" data-label="提灯" aria-label="提灯身段" aria-pressed="true"></button>
+        </div>
+        <img class="puppet" src="./assets/fox-puppet-walk-body.webp" alt="手提灯笼、身后展开狐尾的红衣皮影女子" draggable="false">
+      </div>
+      <button class="joint joint--waist" type="button" data-pose="sleeve" data-label="挥袖" aria-label="挥袖身段" aria-pressed="false"></button>
+      <button class="joint joint--hem" type="button" data-pose="turn" data-label="回身" aria-label="回身身段" aria-pressed="false"></button>
+    </div>
+    <button class="rig-hint" id="puppetCycle" type="button" aria-label="切换身段">点</button>
+  </div>
+
+  <div class="stage-verse" id="stageVerse" aria-hidden="true">一灯一亮，好戏开场</div>
+  <div class="butterflies" aria-hidden="true">
+    <div class="bf"><svg viewBox="0 0 32 28" fill="currentColor"><path d="M16 13C10 2 1 3 2 10c.6 4.4 6 6 12 6-6 0-11.4 1.6-12 6-1 7 8 8 14-3 6 11 15 10 14 3-.6-4.4-6-6-12-6 6 0 11.4-1.6 12-6 1-7-8-8-14 3Z"/></svg></div>
+    <div class="bf"><svg viewBox="0 0 32 28" fill="currentColor"><path d="M16 13C10 2 1 3 2 10c.6 4.4 6 6 12 6-6 0-11.4 1.6-12 6-1 7 8 8 14-3 6 11 15 10 14 3-.6-4.4-6-6-12-6 6 0 11.4-1.6 12-6 1-7-8-8-14 3Z"/></svg></div>
+    <div class="bf"><svg viewBox="0 0 32 28" fill="currentColor"><path d="M16 13C10 2 1 3 2 10c.6 4.4 6 6 12 6-6 0-11.4 1.6-12 6-1 7 8 8 14-3 6 11 15 10 14 3-.6-4.4-6-6-12-6 6 0 11.4-1.6 12-6 1-7-8-8-14 3Z"/></svg></div>
+    <div class="bf"><svg viewBox="0 0 32 28" fill="currentColor"><path d="M16 13C10 2 1 3 2 10c.6 4.4 6 6 12 6-6 0-11.4 1.6-12 6-1 7 8 8 14-3 6 11 15 10 14 3-.6-4.4-6-6-12-6 6 0 11.4-1.6 12-6 1-7-8-8-14 3Z"/></svg></div>
+  </div>
+
+  <nav class="nav fade" aria-label="主导航"></nav>
+
+  <div class="hero-left fade">
+    <div class="hero-kicker"><i></i>非遗 · 皮影戏</div>
+    <h1 class="hero-title">
+      <picture>
+        <source media="(max-width: 760px)" srcset="./assets/dengxiaying-brush-horizontal.webp">
+        <img src="./assets/dengxiaying-brush-vertical.webp" width="403" height="1050" alt="灯下影">
+      </picture>
+    </h1>
+    <div class="hero-en">Shadow · Under · Lamp</div>
+    <div class="hero-copy">
+      <p>一盏灯火，映照<br><em>千年</em>皮影传奇</p>
+      <div class="sub">中国皮影戏 · 人类非物质文化遗产<br>幕布之后，是一双手挑起的整座人间</div>
+      <a class="cta" href="./plays.html#opening">
+        今晚有戏
+        <svg width="16" height="8" viewBox="0 0 16 8" fill="none" aria-hidden="true">
+          <path d="M0 4h14M10.5 1 14 4l-3.5 3" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="deck fade" role="group" aria-label="影人操纵台">
+    <div class="deck__label">影人操纵</div>
+    <button class="pose is-active" type="button" data-pose="lantern" aria-pressed="true">提灯</button>
+    <button class="pose" type="button" data-pose="sleeve" aria-pressed="false">挥袖</button>
+    <button class="pose" type="button" data-pose="turn" aria-pressed="false">回身</button>
+    <button class="pose" id="walkToggle" type="button" data-pose="walk" aria-pressed="false" aria-keyshortcuts="ArrowLeft ArrowRight" aria-description="开启后可移动鼠标、拖动舞台或按左右方向键。">走步</button>
+    <div class="deck__sep"></div>
+    <button class="pose" id="lampToggle" type="button" aria-pressed="false">挑灯</button>
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  const VIEWS = [
+    {name:"灯起",   line:"一灯点亮，千年开场。"},
+    {name:"入戏",   line:"一双手，挑起整座人间。"},
+    {name:"千楼",   line:"剪影为城，灯火作河。"},
+    {name:"落幕",   line:"灯不灭，戏就不散。"}
+  ];
+
+  const root    = document.documentElement;
+  const intro   = document.getElementById('intro');
+  const stage   = document.getElementById('stage');
+  const viewbar = document.getElementById('viewbar');
+  const shotNo  = document.getElementById('shotNo');
+  const shotView= document.getElementById('shotView');
+  const shotLine= document.getElementById('shotLine');
+  const shotCopy= document.getElementById('shotCopy');
+  const hintEl  = document.getElementById('hint');
+  const skipBtn = document.getElementById('skip');
+  const home    = document.getElementById('home');
+  const bgWrap  = document.querySelector('#home .bg__scene');
+  const lamp    = document.getElementById('lamp');
+  const dust    = document.getElementById('dust');
+
+  const isTouch = window.matchMedia('(hover:none)').matches;
+  if (isTouch) document.body.classList.add('touch');
+
+  /* ---------- 指针：惯性跟随 ---------- */
+  let tx = window.innerWidth / 2, ty = window.innerHeight / 2;
+  let cx = tx, cy = ty;
+  let lastCx = cx, lastCy = cy, speed = 0;
+  let hintGone = false;
+
+  function onPointer(e){
+    tx = e.clientX; ty = e.clientY;
+    if (!hintGone){
+      hintGone = true;
+      hintEl.classList.add('gone');
+    }
+  }
+  window.addEventListener('pointermove', onPointer, {passive:true});
+  window.addEventListener('touchmove', function(e){
+    if (e.touches[0]) onPointer(e.touches[0]);
+  }, {passive:true});
+  // 引导只出现一次：2.6 秒后自动收起，避免长期压在皮影脸上
+  setTimeout(function(){
+    hintGone = true;
+    hintEl.classList.add('gone');
+  }, 2600);
+
+  function raf(){
+    cx += (tx - cx) * 0.14;
+    cy += (ty - cy) * 0.14;
+
+    const nx = cx / window.innerWidth;
+    const ny = cy / window.innerHeight;
+
+    root.style.setProperty('--mx', nx.toFixed(4));
+    root.style.setProperty('--my', ny.toFixed(4));
+
+    lamp.style.transform = 'translate3d(' + cx.toFixed(2) + 'px,' + cy.toFixed(2) + 'px,0)';
+
+    const dx = (nx - 0.5), dy = (ny - 0.5);
+    const tx1 = -dx * 30, ty1 = -dy * 20;
+    bgWrap.style.transform =
+      'scale(1.06) translate3d(' + (tx1 * 0.55).toFixed(2) + 'px,' + (ty1 * 0.55).toFixed(2) + 'px,0)';
+
+    speed = Math.min(60, Math.abs(cx - lastCx) + Math.abs(cy - lastCy));
+    lastCx = cx; lastCy = cy;
+
+    requestAnimationFrame(raf);
+  }
+  requestAnimationFrame(raf);
+
+  /* ---------- 尘埃 ---------- */
+  const ctx = dust.getContext('2d');
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const motes = [];
+
+  function resize(){
+    W = window.innerWidth; H = window.innerHeight;
+    dust.width = W * dpr; dust.height = H * dpr;
+    dust.style.width = W + 'px'; dust.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function spawn(){
+    if (motes.length > 150) return;
+    const n = speed > 14 ? 3 : 1;
+    for (let i = 0; i < n; i++){
+      motes.push({
+        x: cx + (Math.random() - 0.5) * 90,
+        y: cy + (Math.random() - 0.5) * 90,
+        r: Math.random() * 1.7 + 0.5,
+        vx: (Math.random() - 0.5) * 0.42,
+        vy: -Math.random() * 0.55 - 0.12,
+        life: 1,
+        decay: 0.0035 + Math.random() * 0.007,
+        hue: Math.random() > 0.72 ? '184,53,42' : '232,164,76'
+      });
+    }
+  }
+
+  function drawDust(){
+    ctx.clearRect(0, 0, W, H);
+    if (speed > 2) spawn();
+    for (let i = motes.length - 1; i >= 0; i--){
+      const m = motes[i];
+      m.x += m.vx; m.y += m.vy;
+      m.vy -= 0.002; m.vx *= 0.995;
+      m.life -= m.decay;
+      if (m.life <= 0){ motes.splice(i, 1); continue; }
+      const a = m.life * 0.55;
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(' + m.hue + ',' + a.toFixed(3) + ')';
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(drawDust);
+  }
+  requestAnimationFrame(drawDust);
+
+  /* ---------- 古风配乐：Web Audio 实时合成，零外部依赖 ---------- */
+  const soundBtn = document.getElementById('sound');
+  let audioCtx = null, master = null;
+  let musicOn = false, schedulerId = null;
+  let userMuted = false;
+  let opened = false; // 是否已进入首页（音乐与片头共用）
+  let nextNoteTime = 0, step = 0;
+  const BEAT = 60 / 68; // 68 BPM 慢板
+
+  // C 宫五声：宫商角徵羽，落在羽调，温柔偏暗
+  const F = {
+    C3:130.81, D3:146.83, E3:164.81, G3:196.00, A3:220.00,
+    C4:261.63, D4:293.66, E4:329.63, G4:392.00, A4:440.00,
+    C5:523.25, D5:587.33, E5:659.25, G5:783.99, A5:880.00
+  };
+  // 主旋律：16 小节，每拍一音 [音名, 时值(拍)]，起承转合后落回羽音
+  const MEL = [
+    ['A4',2],['C5',1],['D5',1],   ['E5',2],['D5',1],['C5',1],
+    ['A4',1],['G4',1],['A4',2],   ['C5',4],
+    ['D5',2],['E5',2],            ['G5',1],['E5',1],['D5',2],
+    ['C5',1],['A4',1],['G4',1],['A4',1], ['C5',4],
+    ['E5',2],['D5',2],            ['C5',1],['D5',1],['E5',2],
+    ['G5',2],['E5',2],            ['D5',4],
+    ['C5',1],['A4',1],['G4',2],   ['E4',1],['G4',1],['A4',2],
+    ['D5',1],['C5',1],['A4',2],   ['A4',4]
+  ];
+  const CHORD = {
+    A:['A3','C4','E4','A4'],
+    C:['C4','E4','G4','C5'],
+    G:['G3','D4','G4','A4'],
+    E:['E3','G3','A3','E4']
+  };
+  const BASS = ['A','A','E','A','C','C','G','C','G','G','E','G','A','A','E','A'];
+
+  function makeReverb(ac){
+    const len = Math.floor(ac.sampleRate * 2.4);
+    const buf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++){
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < len; i++){
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.4) * 0.42;
+      }
+    }
+    const conv = ac.createConvolver();
+    conv.buffer = buf;
+    return conv;
+  }
+
+  function initAudio(){
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    master = audioCtx.createGain();
+    master.gain.value = 0;
+    const dry = audioCtx.createGain(); dry.gain.value = 0.82;
+    const rev = makeReverb(audioCtx);
+    const wet = audioCtx.createGain(); wet.gain.value = 0.26;
+    master.connect(dry); dry.connect(audioCtx.destination);
+    master.connect(rev); rev.connect(wet); wet.connect(audioCtx.destination);
+  }
+
+  // 古筝/琵琶：三角波加泛音，快起音、指数衰减
+  function pluck(freq, time, dur, vol){
+    const ac = audioCtx;
+    const o1 = ac.createOscillator(), o2 = ac.createOscillator();
+    const g = ac.createGain(), lp = ac.createBiquadFilter();
+    o1.type = 'triangle'; o1.frequency.value = freq;
+    o2.type = 'sine'; o2.frequency.value = freq * 2.004;
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(Math.min(freq * 7, 7200), time);
+    lp.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.6, 320), time + dur);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(vol, time + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(master);
+    o1.start(time); o2.start(time);
+    o1.stop(time + dur + 0.06); o2.stop(time + dur + 0.06);
+  }
+
+  // 竹笛/箫：正弦加轻颤音，慢起慢收
+  function flute(freq, time, dur, vol){
+    const ac = audioCtx;
+    const o = ac.createOscillator(), g = ac.createGain();
+    const lfo = ac.createOscillator(), lg = ac.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    lfo.frequency.value = 5.2; lg.gain.value = freq * 0.005;
+    lfo.connect(lg); lg.connect(o.frequency);
+    const atk = Math.min(0.22, dur * 0.25);
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(vol, time + atk);
+    g.gain.setValueAtTime(vol, time + Math.max(atk, dur * 0.68));
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    const o2 = ac.createOscillator(), g2 = ac.createGain();
+    o2.type = 'sine'; o2.frequency.value = freq * 2;
+    g2.gain.setValueAtTime(0.0001, time);
+    g2.gain.exponentialRampToValueAtTime(vol * 0.16, time + atk);
+    g2.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    o.connect(g); o2.connect(g2);
+    g.connect(master); g2.connect(master);
+    o.start(time); lfo.start(time); o2.start(time);
+    o.stop(time + dur + 0.08); lfo.stop(time + dur + 0.08); o2.stop(time + dur + 0.08);
+  }
+
+  // 低音铺底
+  function pad(freq, time, dur, vol){
+    const ac = audioCtx;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.exponentialRampToValueAtTime(vol, time + 0.42);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    o.connect(g); g.connect(master);
+    o.start(time); o.stop(time + dur + 0.1);
+  }
+
+  const MEL_POS = (function(){
+    let b = 0;
+    return MEL.map(function(n){ const x = {beat:b, note:n[0], len:n[1]}; b += n[1]; return x; });
+  })();
+  const TOTAL_BEATS = 64;
+
+  function scheduleBeat(beat, t){
+    const bar = Math.floor(beat / 4) % 16;
+    const inBar = beat % 4;
+    const chord = CHORD[BASS[bar]];
+    if (inBar === 0) pad(F[chord[0]] / 2, t, BEAT * 3.6, 0.085);
+    pluck(F[chord[inBar]], t, BEAT * 1.5, 0.075);
+    if (inBar === 2) pluck(F[chord[3]], t + BEAT * 0.5, BEAT * 1.2, 0.04);
+    for (let i = 0; i < MEL_POS.length; i++){
+      const m = MEL_POS[i];
+      if (m.beat === beat) flute(F[m.note], t, BEAT * m.len * 0.96, 0.13);
+    }
+  }
+
+  function scheduler(){
+    if (!audioCtx || !musicOn) return;
+    while (nextNoteTime < audioCtx.currentTime + 0.3){
+      scheduleBeat(step, nextNoteTime);
+      nextNoteTime += BEAT;
+      step = (step + 1) % TOTAL_BEATS;
+    }
+  }
+
+  function syncSoundUI(){
+    if (!soundBtn) return;
+    soundBtn.classList.toggle('on', musicOn);
+    soundBtn.setAttribute('aria-pressed', musicOn ? 'true' : 'false');
+    soundBtn.setAttribute('aria-label', musicOn ? '静音' : '播放配乐');
+    const txt = soundBtn.querySelector('span');
+    if (txt) txt.textContent = musicOn ? '配乐' : '静音';
+  }
+
+  function startMusic(){
+    if (userMuted || opened) return; // 用户主动静音、或已进首页就不再起乐
+    initAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended'){
+      const p = audioCtx.resume();
+      if (p && p.catch) p.catch(function(){});
+    }
+    // state 仍 suspended 时调度器不推进；等待首次任意手势解锁
+    if (audioCtx.state !== 'running') return;
+    musicOn = true;
+    syncSoundUI();
+    const now = audioCtx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), now);
+    master.gain.linearRampToValueAtTime(0.9, now + 1.6);
+    if (schedulerId) clearInterval(schedulerId);
+    nextNoteTime = audioCtx.currentTime + 0.1;
+    step = 0;
+    scheduler();
+    schedulerId = setInterval(scheduler, 60);
+  }
+
+  function fadeOutMusic(){
+    musicOn = false;
+    syncSoundUI();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value, now);
+    master.gain.linearRampToValueAtTime(0, now + 1.1);
+    if (schedulerId){ clearInterval(schedulerId); schedulerId = null; }
+  }
+
+  // 音频上下文一加载就尝试起声；浏览器要求手势时，任意首次交互都自动解锁
+  const jumpToHome = new URLSearchParams(location.search).has('home');
+  if (!jumpToHome){
+    initAudio();
+    startMusic();
+  }
+  function unlockAudio(){
+    if (userMuted || opened) return;
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    if (!musicOn) startMusic();
+  }
+  ['pointerdown','keydown','touchstart','wheel'].forEach(function(evt){
+    document.addEventListener(evt, unlockAudio, {passive:true});
+  });
+
+  // 片头的音符按钮现在是「静音 / 播放」开关
+  if (soundBtn) soundBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    userMuted = !userMuted;
+    if (userMuted) fadeOutMusic(); else startMusic();
+  });
+
+  /* ---------- 影片播放：四段无缝续播 ---------- */
+  const films = Array.prototype.slice.call(stage.querySelectorAll('.film'));
+  const tabEls = VIEWS.map(function(v, i){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'viewtab';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-label', '第 ' + (i + 1) + ' 幕：' + v.name);
+    b.innerHTML = '<b>0' + (i + 1) + '</b>' + v.name;
+    b.addEventListener('click', function(e){ e.stopPropagation(); go(i, true); });
+    viewbar.appendChild(b);
+    return b;
+  });
+
+  let idx = -1;
+  // 交叉溶解时长：在下一段结束前这么久就让它开始播并淡入
+  const FADE = 0.75;
+  const crossfired = films.map(function(){ return false; });
+
+  // 提前切换：上一段还剩 FADE 秒时，下一段就开始播放并淡入，
+  // 上一段继续播到自然结束——两段重叠，画面不黑、不停顿。
+  films.forEach(function(v, i){
+    v.addEventListener('timeupdate', function(){
+      if (opened || i !== idx || crossfired[i]) return;
+      if (v.duration && v.currentTime >= v.duration - FADE){
+        crossfired[i] = true;
+        if (i < films.length - 1) go(i + 1, false);
+      }
+    });
+    v.addEventListener('ended', function(){
+      if (opened || i !== idx) return; // 旧段播完，忽略
+      if (i === films.length - 1){ open(); return; }
+      if (!crossfired[i]) go(i + 1, false);
+    });
+    v.addEventListener('error', function(){
+      if (opened || i !== idx) return;
+      if (i === films.length - 1){ open(); return; }
+      go(i + 1, false);
+    });
+  });
+
+  function go(i, manual){
+    if (opened) return;
+    if (i >= VIEWS.length){ open(); return; }
+    const prev = idx;
+    idx = i;
+
+    films.forEach(function(v, k){
+      if (k === i){
+        // 新一段：从头播并淡入
+        if (v.currentTime > 0.05 || v.ended){ try { v.currentTime = 0; } catch(e){} }
+        const p = v.play();
+        if (p && p.catch) p.catch(function(){});
+        v.classList.add('is-active');
+      } else if (!manual && k === prev){
+        // 自动交叉溶解：上一段继续播放，只淡出不暂停
+        v.classList.remove('is-active');
+      } else {
+        v.classList.remove('is-active');
+        v.pause();
+      }
+    });
+    tabEls.forEach(function(el, k){
+      el.classList.toggle('is-active', k === i);
+      el.setAttribute('aria-selected', k === i ? 'true' : 'false');
+    });
+
+    shotCopy.querySelector('p').classList.add('out');
+    setTimeout(function(){
+      shotNo.textContent = '0' + (i + 1);
+      shotView.textContent = VIEWS[i].name;
+      shotLine.textContent = VIEWS[i].line;
+      shotCopy.querySelector('p').classList.remove('out');
+    }, 180);
+  }
+
+  function open(){
+    if (opened) return;
+    opened = true;
+    fadeOutMusic(); // 配乐只陪片头，进首页即收
+    // 先让首页亮起来，再把片头溶解掉——两者交叠，不经过黑屏
+    home.classList.add('on');
+    document.body.style.overflow = 'auto';
+    setTimeout(function(){ intro.classList.add('done'); }, 240);
+  }
+
+  skipBtn.addEventListener('click', function(e){ e.stopPropagation(); open(); });
+
+  function advance(e){
+    if (opened) return;
+    if (e.target.closest && e.target.closest('.skip')) return;
+    if (e.target.closest && e.target.closest('.viewtab')) return;
+    go(idx + 1, true);
+  }
+  intro.addEventListener('click', advance);
+  window.addEventListener('wheel', function(e){
+    if (opened) return;
+    if (e.deltaY > 8) advance(e);
+  }, {passive:true});
+  window.addEventListener('keydown', function(e){
+    if (opened) return;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); advance(e); }
+    if (e.key === 'ArrowLeft' && idx > 0){ e.preventDefault(); go(idx - 1, true); }
+    if (e.key === 'Escape') open();
+  });
+
+  let touchStartX = null;
+  intro.addEventListener('touchstart', function(e){
+    if (e.touches[0]) touchStartX = e.touches[0].clientX;
+  }, {passive:true});
+  intro.addEventListener('touchend', function(e){
+    if (touchStartX === null) return;
+    const t = e.changedTouches[0];
+    if (t && Math.abs(t.clientX - touchStartX) > 40) advance(e);
+    touchStartX = null;
+  }, {passive:true});
+
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce = motionPreference.matches;
+  // 地址栏加 #v=1 / #v=2 / #v=3 / #v=4 可直接从指定一幕开始
+  const hashView = window.location.hash.match(/^#v=(\d)$/);
+  const startView = hashView ? Math.min(VIEWS.length - 1, parseInt(hashView[1], 10)) : 0;
+  if (reduce || jumpToHome){
+    home.classList.add('on');
+    intro.classList.add('done');
+    opened = true;
+  } else {
+    films.forEach(function(f){ f.preload="auto"; }); go(startView, true);
+  }
+
+  let idle = null;
+  window.addEventListener('pointermove', function(){
+    clearTimeout(idle);
+    idle = setTimeout(function(){
+      if (!opened && !hintGone) hintEl.classList.remove('gone');
+    }, 4000);
+  }, {passive:true});
+
+  /* ---------- 首页交互：签子操纵影人 ---------- */
+  const rig = document.getElementById('puppetRig');
+  const verse = document.getElementById('stageVerse');
+  const cycle = document.getElementById('puppetCycle');
+  const poseControls = document.querySelectorAll('.pose[data-pose], .joint[data-pose]');
+  const lampToggle = document.getElementById('lampToggle');
+  const ORDER = ['lantern','sleeve','turn'];
+  const VERSES = {
+    lantern:'一灯一亮，好戏开场',
+    sleeve:'水袖一扬，风月登场',
+    turn:'回身一望，千年未在',
+    walk:'左右移动鼠标，带影人走步'
+  };
+  let dragging = false, moved = false, startX = 0, startY = 0, baseX = 0, baseY = 0;
+  let pose = 'lantern';
+  const arm = document.getElementById('puppetArm');
+  let sleeveAnimation;
+
+  const walkButton = document.getElementById('walkToggle');
+  const feet = [document.getElementById('footFar'), document.getElementById('footNear')];
+  const walk = { x:0, target:0, frame:0, time:0, phase:0, strength:0, idle:0, facing:1, turnAt:0, touch:null };
+  const compactStage = window.matchMedia('(max-width: 760px)');
+  const coarsePointer = window.matchMedia('(pointer: coarse)');
+
+  function walkBounds(){
+    const stage = home.getBoundingClientRect();
+    const rigBox = rig.getBoundingClientRect();
+    const left = rigBox.left - walk.x;
+    const gutter = Math.min(20, stage.width * .045);
+    const stageLeft = compactStage.matches ? gutter : Math.max(gutter, stage.width * .245);
+    return {
+      min:Math.min(0, stage.left + stageLeft - left),
+      max:Math.max(0, stage.right - gutter - left - rigBox.width),
+      center:left + rigBox.width / 2
+    };
+  }
+
+  function clearGait(){
+    feet.forEach(foot => foot.style.removeProperty('transform'));
+    rig.style.removeProperty('--walk-rise');
+    rig.style.removeProperty('--walk-arm');
+    walk.time = 0;
+    walk.strength = 0;
+    walk.idle = 0;
+  }
+
+  function stopWalk(){
+    cancelAnimationFrame(walk.frame);
+    walk.frame = 0;
+    if (walk.touch && home.hasPointerCapture(walk.touch.id)){
+      home.releasePointerCapture(walk.touch.id);
+    }
+    walk.touch = null;
+    walk.phase = 0;
+    walk.x = walk.target = walk.turnAt = 0;
+    walk.facing = 1;
+    delete rig.dataset.facing;
+    rig.style.setProperty('--px','0px');
+    clearGait();
+  }
+
+  function placeWalk(){
+    const travel = (walk.x - walk.turnAt) * walk.facing;
+    if (travel >= 0) walk.turnAt = walk.x;
+    else if (travel < -4) faceWalk(-walk.facing);
+    rig.style.setProperty('--px', walk.x.toFixed(2) + 'px');
+  }
+
+  function faceWalk(direction){
+    walk.facing = direction;
+    walk.turnAt = walk.x;
+    rig.dataset.facing = direction < 0 ? 'left' : 'right';
+  }
+
+  function advanceWalk(now){
+    const height = rig.offsetHeight;
+    const remaining = walk.target - walk.x;
+    const distance = Math.abs(remaining);
+    const dt = walk.time ? Math.min(.04, (now - walk.time) / 1000) : 1/60;
+    const speed = Math.min(height * .92, Math.max(height * .24, distance * 7));
+    const reduced = motionPreference.matches;
+    const step = distance >= .65 && !reduced ? Math.min(distance, speed * dt) : 0;
+    walk.time = now;
+    walk.x = step ? walk.x + Math.sign(remaining) * step : walk.target;
+    walk.phase = (walk.phase + step / (height * .21)) % 1;
+    walk.idle = step ? 0 : walk.idle + dt;
+
+    let strideTarget = 0;
+    if (step) strideTarget = Math.min(1, .38 + step / (dt * height * .95));
+    else if (walk.idle < .045) strideTarget = walk.strength;
+    walk.strength += (strideTarget - walk.strength) * Math.min(1, dt * (step ? 9 : 16));
+    placeWalk();
+    if (reduced || (!step && walk.strength < .025)){
+      walk.frame = 0;
+      clearGait();
+      return;
+    }
+
+    // One foot travels back through the stance while the other is lifted.
+    const bounce = Math.pow(Math.sin(walk.phase * Math.PI * 2), 2) * height * .009 * walk.strength;
+    feet.forEach(function(foot, index){
+      const phase = (walk.phase + index * .5) % 1;
+      const swing = phase >= .56;
+      const progress = swing ? (phase - .56) / .44 : phase / .56;
+      const stride = swing ? -Math.cos(progress * Math.PI) : 1 - progress * 2;
+      const lift = swing ? Math.sin(progress * Math.PI) * height * .032 * walk.strength : 0;
+      const angle = -stride * 31 * walk.strength;
+      foot.style.transform = 'translateY(' + (bounce - lift).toFixed(2) + 'px) rotate(' + angle.toFixed(2) + 'deg)';
+    });
+    rig.style.setProperty('--walk-rise', (-bounce).toFixed(2) + 'px');
+    rig.style.setProperty('--walk-arm', (Math.sin(walk.phase * Math.PI * 2) * 4 * walk.strength).toFixed(2) + 'deg');
+    walk.frame = requestAnimationFrame(advanceWalk);
+  }
+
+  function walkTo(offset, bounds = walkBounds()){
+    walk.target = Math.max(bounds.min, Math.min(bounds.max, offset));
+    const remaining = walk.target - walk.x;
+    if (Math.abs(remaining) > 5 && Math.sign(remaining) !== walk.facing) faceWalk(Math.sign(remaining));
+    if (!walk.frame && Math.abs(remaining) >= .65) walk.frame = requestAnimationFrame(advanceWalk);
+  }
+
+  function walkToPointer(clientX){
+    const bounds = walkBounds();
+    walkTo(clientX - bounds.center, bounds);
+  }
+
+  function isWalkingSurface(event){
+    if (pose !== 'walk' || event.target.closest('.nav, .hero-left, .deck, button, a')) return false;
+    const box = rig.getBoundingClientRect();
+    return event.clientY >= box.top - box.height * .15 && event.clientY <= box.bottom + box.height * .08;
+  }
+
+  home.addEventListener('pointerdown', function(event){
+    if (event.pointerType === 'mouse' || !event.isPrimary || !isWalkingSurface(event)) return;
+    walk.touch = { id:event.pointerId, startX:event.clientX, lastX:event.clientX, startY:event.clientY, dragged:false };
+    home.setPointerCapture(event.pointerId);
+  });
+  home.addEventListener('pointermove', function(event){
+    if (walk.touch?.id === event.pointerId){
+      const touch = walk.touch;
+      if (touch.dragged || Math.abs(event.clientX - touch.startX) > 6){
+        touch.dragged = true;
+        walkTo(walk.target + event.clientX - touch.lastX);
+        touch.lastX = event.clientX;
+      }
+    } else if (event.pointerType === 'mouse' && isWalkingSurface(event)){
+      walkToPointer(event.clientX);
+    }
+  }, {passive:true});
+  home.addEventListener('pointerup', function(event){
+    if (walk.touch?.id !== event.pointerId) return;
+    if (!walk.touch.dragged && Math.abs(event.clientY - walk.touch.startY) < 8) walkToPointer(event.clientX);
+    walk.touch = null;
+  });
+  home.addEventListener('lostpointercapture', function(event){
+    if (walk.touch?.id === event.pointerId) walk.touch = null;
+  });
+  window.addEventListener('resize', function(){
+    if (pose === 'walk') walkTo(walk.target);
+  });
+
+  walkButton.addEventListener('keydown', function(event){
+    if (pose !== 'walk') return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight'){
+      event.preventDefault();
+      const direction = event.key === 'ArrowLeft' ? -1 : 1;
+      walkTo(walk.target + direction * Math.max(32, rig.offsetHeight * .16));
+    } else if (event.key === 'Escape'){
+      setPose('lantern');
+    }
+  });
+
+  function waveSleeve(){
+    if (motionPreference.matches || sleeveAnimation?.playState === 'running') return;
+    sleeveAnimation = arm.animate([
+      { offset:0,   transform:'rotate(0deg)' },
+      { offset:.24, transform:'rotate(-22deg)' },
+      { offset:.47, transform:'rotate(-9deg)' },
+      { offset:.65, transform:'rotate(-13deg)' },
+      { offset:.82, transform:'rotate(-3deg)' },
+      { offset:1,   transform:'rotate(0deg)' }
+    ], { duration:1100, easing:'ease-out' });
+  }
+
+  function setPose(name){
+    if (!VERSES[name]) return;
+    if (pose === 'walk' && name !== 'walk') stopWalk();
+    if (name === 'walk'){
+      dragging = false;
+      rig.classList.remove('dragging');
+      rig.style.setProperty('--px','0px');
+      faceWalk(1);
+    }
+    pose = name;
+    home.classList.toggle('walking', name === 'walk');
+    rig.classList.add('touched');
+    rig.dataset.pose = name;
+    rig.style.setProperty('--turn', name === 'turn' ? '180deg' : '0deg');
+    rig.style.setProperty('--tilt', name === 'sleeve' ? '-7' : '0');
+    rig.style.setProperty('--py', name === 'sleeve' ? '-14px' : '0px');
+    verse.textContent = name === 'walk' && coarsePointer.matches ? '左右拖动舞台，带影人走步' : VERSES[name];
+    poseControls.forEach(function(control){
+      const active = control.dataset.pose === name;
+      control.classList.toggle('is-active', active);
+      control.setAttribute('aria-pressed', String(active));
+    });
+    if (name === 'sleeve') waveSleeve();
+    else sleeveAnimation?.cancel();
+  }
+  function nextPose(){ setPose(ORDER[(ORDER.indexOf(pose) + 1) % ORDER.length]); }
+
+  function toggleLamp(){
+    if (!opened) return;
+    const on = !home.classList.contains('lit');
+    home.classList.remove('lit');
+    if (on){ void home.offsetWidth; home.classList.add('lit'); }
+    lampToggle.classList.toggle('is-active', on);
+    lampToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+    lampToggle.textContent = on ? '收灯' : '挑灯';
+  }
+
+  poseControls.forEach(function(control){
+    control.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+    control.addEventListener('click', function(e){
+      e.stopPropagation();
+      if (!opened) return;
+      const target = control.dataset.pose;
+      setPose(target === 'walk' && pose === 'walk' ? 'lantern' : target);
+    });
+  });
+  cycle.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+  cycle.addEventListener('click', function(){
+    if (opened) nextPose();
+  });
+  if (lampToggle) lampToggle.addEventListener('click', function(e){ e.stopPropagation(); toggleLamp(); });
+
+  // 浏览器原生图片拖拽会产生蓝色拖拽层，全部拦截
+  document.addEventListener('dragstart', function(e){ e.preventDefault(); });
+  if (rig){
+    rig.addEventListener('pointerdown', function(e){
+      if (!opened || pose === 'walk') return;
+      e.preventDefault();
+      dragging = true; moved = false;
+      startX = e.clientX; startY = e.clientY;
+      baseX = parseFloat(rig.style.getPropertyValue('--px')) || 0;
+      baseY = parseFloat(rig.style.getPropertyValue('--py')) || 0;
+      rig.classList.add('dragging','touched');
+      if (rig.setPointerCapture) { try { rig.setPointerCapture(e.pointerId); } catch(err){} }
+    });
+    rig.addEventListener('pointermove', function(e){
+      if (!dragging) return;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+      const x = Math.max(-150, Math.min(150, baseX + dx));
+      const y = Math.max(-70, Math.min(70, baseY + dy));
+      rig.style.setProperty('--px', x.toFixed(1) + 'px');
+      rig.style.setProperty('--py', y.toFixed(1) + 'px');
+      rig.style.setProperty('--tilt', (x * 0.055).toFixed(2));
+    });
+    function release(cancelled){
+      if (!dragging) return;
+      dragging = false;
+      rig.classList.remove('dragging');
+      rig.style.setProperty('--px','0px');
+      rig.style.setProperty('--py', pose === 'sleeve' ? '-14px' : '0px');
+      rig.style.setProperty('--tilt', pose === 'sleeve' ? '-7' : '0');
+      if (!moved && !cancelled) nextPose();
+    }
+    rig.addEventListener('pointerup', function(){ release(false); });
+    rig.addEventListener('pointercancel', function(){ release(true); });
+    rig.addEventListener('lostpointercapture', function(){ release(true); });
+    cycle.addEventListener('keydown', function(e){
+      if (!opened) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+        e.preventDefault(); nextPose();
+      }
+      if (e.key.toLowerCase() === 'l') { e.preventDefault(); toggleLamp(); }
+    });
+  }
+})();
+</script>
+</body>
+</html>
+

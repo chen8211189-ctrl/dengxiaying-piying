@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07101c">
+  <meta name="description" content="灯下影的四折皮影小戏。选一折，看影人从幕布两侧登场。">
+  <title>今晚有戏 · 灯下影</title>
+  <link rel="icon" href="./assets/flower-window.svg">
+  <script>
+    if (location.hash === '#opening' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('opening');
+    }
+  </script>
+  <link rel="stylesheet" href="./assets/navigation.css">
+  <script src="./assets/navigation.js" defer></script>
+  <script src="./assets/parasol.js" defer></script>
+  <link rel="stylesheet" href="./assets/plays.css">
+  <script src="./assets/plays.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#repertoire">跳到剧目</a>
+  <header class="site-header"><nav class="nav" aria-label="主导航"></nav></header>
+  <div id="overture" hidden>
+    <canvas aria-hidden="true"></canvas>
+    <button id="skip-overture" type="button">跳过开场</button>
+  </div>
+
+  <main class="shell">
+    <header class="page-lead">
+      <h1>今晚有戏</h1>
+      <p>选一折戏，看影人登场。</p>
+    </header>
+
+    <section class="showcase" id="showcase" aria-labelledby="show-title" hidden>
+      <header class="showcase__head">
+        <div class="play-inscription">
+          <h2 id="show-title" tabindex="-1"></h2>
+          <div class="edition"><span id="place-stamp" aria-hidden="true"></span><p class="scene-label" id="scene-label"></p></div>
+        </div>
+        <nav class="showcase__navigation" aria-label="演出导航">
+          <a href="#repertoire">剧目总览</a>
+
+        </nav>
+      </header>
+      <div class="stage" id="stage" aria-busy="false">
+        <div class="stage__wash" aria-hidden="true"></div>
+        <div class="stage__wheel" aria-hidden="true">
+          <div class="stage__wheel-face" id="stage-wheel"></div>
+        </div>
+        <div class="stage__act" id="stage-act">
+          <div class="scenery" id="scenery" aria-hidden="true"></div>
+          <button type="button" class="actor actor--left" aria-haspopup="dialog" aria-controls="story">
+            <img class="actor__body" id="left-actor" alt="">
+            <img class="actor__gesture" id="gesture" alt="">
+          </button>
+          <button type="button" class="actor actor--right" aria-haspopup="dialog" aria-controls="story">
+            <img class="actor__body" id="right-actor" alt="">
+            <span class="actor__sleeve" aria-hidden="true"></span>
+          </button>
+          <img class="stage__poster" id="stage-poster" alt="" hidden>
+        </div>
+        <div class="stage__shade" aria-hidden="true"></div>
+        <div class="stage__footlight" aria-hidden="true"></div>
+        <button type="button" class="stage__turn stage__turn--previous" id="previous-show" aria-label="上一折" title="上一折"><span aria-hidden="true"></span></button>
+        <button type="button" class="stage__turn stage__turn--next" id="next-show" aria-label="下一折" title="下一折"><span aria-hidden="true"></span></button>
+      </div>
+      <footer class="showcase__footer">
+        <div class="showcase__notes">
+          <p id="scene-description"></p>
+          <button type="button" id="story-open" aria-haspopup="dialog" aria-controls="story">点影人看剧目介绍</button>
+        </div>
+        <div class="showcase__controls">
+          <div class="stage-actions" id="stage-actions">
+            <button type="button" id="continuous-show" aria-pressed="false" aria-label="四折连演">连演</button>
+            <button type="button" id="pause-show" disabled>暂停</button>
+            <button type="button" id="replay-show">重演 <span aria-hidden="true">↻</span></button>
+          </div>
+          <button type="button" id="fullscreen-show" aria-pressed="false" hidden>全屏</button>
+        </div>
+        <p class="fullscreen-status" id="fullscreen-status" role="status" hidden></p>
+      </footer>
+      <dialog id="story" class="story" aria-labelledby="story-title">
+        <article>
+          <button type="button" id="story-close" aria-label="关闭剧目介绍" autofocus>×</button>
+          <div class="fan-script">
+            <h3 id="story-title"></h3>
+            <p id="story-scene"></p>
+            <div class="fan-reading" tabindex="0">
+              <p id="story-summary"></p>
+              <p id="story-origin" hidden></p>
+              <p id="story-edition" hidden></p>
+            </div>
+          </div>
+          <div class="fan-choices" role="group" aria-label="切换扇面">
+            <button type="button" aria-controls="story-summary" aria-pressed="true">戏文</button>
+            <button type="button" aria-controls="story-origin" aria-pressed="false">出处</button>
+            <button type="button" aria-controls="story-edition" aria-pressed="false">流派</button>
+          </div>
+          <a id="scene-source" target="_blank" rel="noopener noreferrer">版本资料 <span aria-hidden="true">↗</span></a>
+        </article>
+      </dialog>
+      <p class="visually-hidden" id="stage-status" aria-live="polite"></p>
+    </section>
+
+    <nav class="repertoire" id="repertoire" aria-label="四折皮影戏">
+      <a class="play-card" href="#xixiang">
+        <img src="./assets/plays/xixiang-poster.webp" width="720" height="450" alt="">
+        <span class="play-card__caption"><strong>西厢记</strong><small>陕西·华县版</small></span>
+      </a>
+      <a class="play-card" href="#queqiao">
+        <img src="./assets/plays/queqiao-poster.webp" width="720" height="450" alt="">
+        <span class="play-card__caption"><strong>鹊桥会</strong><small>上海·七宝版</small></span>
+      </a>
+      <a class="play-card" href="#jinwanchai">
+        <img src="./assets/plays/jinwanchai-poster.webp" width="720" height="450" alt="">
+        <span class="play-card__caption"><strong>金碗钗</strong><small>陕西·渭南版</small></span>
+      </a>
+      <a class="play-card" href="#baishe">
+        <img src="./assets/plays/baishe-poster.webp" width="720" height="450" alt="">
+        <span class="play-card__caption"><strong>白蛇传</strong><small>甘肃·环县版</small></span>
+      </a>
+    </nav>
+  </main>
+</body>
+</html>
+
