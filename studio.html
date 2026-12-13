@@ -5,11 +5,255 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>定制影人 · 灯下影</title>
 <link rel="icon" href="./assets/flower-window.svg">
-<link rel="stylesheet" href="./assets/navigation.css">
-<link rel="stylesheet" href="./assets/craft.css">
-<link rel="stylesheet" href="./assets/studio.css">
-<script src="./assets/navigation.js" defer></script>
-<script src="./assets/studio.js" defer></script>
+<style>
+  .nav{
+    position:absolute;top:0;left:0;right:0;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:clamp(20px,2.6vw,38px) clamp(20px,3.4vw,52px);
+    z-index:12;
+  }
+  .seal{
+    display:block;flex:none;width:clamp(44px,4vw,58px);height:auto;
+    filter:drop-shadow(0 2px 6px rgba(0,0,0,.55));
+  }
+  .seal img{display:block;width:100%;height:100%;object-fit:contain}
+  .nav__links{display:flex;align-items:center;gap:clamp(14px,2.6vw,42px)}
+  .nav__links a{
+    position:relative;
+    text-decoration:none;color:var(--ink-dim);
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(12px,1vw,14px);letter-spacing:.26em;
+    padding:6px 0;transition:color .35s ease;
+  }
+  .nav__links a::after{
+    content:"";position:absolute;left:0;right:.26em;bottom:0;height:1px;
+    background:linear-gradient(to right,var(--amber),rgba(232,164,76,.1));
+    transform:scaleX(0);transform-origin:left;
+    transition:transform .45s cubic-bezier(.2,.8,.2,1);
+  }
+  .nav__links a:hover{color:var(--ink)}
+  .nav__links a:hover::after{transform:scaleX(1)}
+  .nav__dot{width:3px;height:3px;border-radius:50%;background:rgba(239,228,206,.3)}
+
+  /* ---------- 导航下拉：从戏台幕布里展开的一角 ---------- */
+  .nav__item{position:relative}
+  .nav__trigger{
+    display:inline-flex;align-items:center;gap:9px;
+    text-decoration:none;color:var(--ink-dim);
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(12px,1vw,14px);letter-spacing:.26em;
+    padding:6px 0;position:relative;
+    background:none;border:0;cursor:pointer;
+    transition:color .35s ease;
+  }
+  .nav__trigger::after{
+    content:"";position:absolute;left:0;right:.26em;bottom:0;height:1px;
+    background:linear-gradient(to right,var(--amber),rgba(232,164,76,.1));
+    transform:scaleX(0);transform-origin:left;
+    transition:transform .45s cubic-bezier(.2,.8,.2,1);
+  }
+  .nav__trigger:hover,.nav__item.open .nav__trigger{color:var(--ink)}
+  .nav__trigger:hover::after,.nav__item.open .nav__trigger::after{transform:scaleX(1)}
+  .nav__caret{
+    display:inline-block;width:5px;height:5px;
+    border-right:1px solid currentColor;border-bottom:1px solid currentColor;
+    transform:translateY(-2px) rotate(45deg);
+    transition:transform .35s cubic-bezier(.2,.8,.2,1);
+    opacity:.75;
+  }
+  .nav__item.open .nav__caret,
+  .nav__item:hover .nav__caret{transform:translateY(1px) rotate(225deg);opacity:1}
+
+  .nav__dd{
+    position:absolute;top:calc(100% + 14px);left:50%;
+    min-width:212px;
+    padding:10px 0 12px;
+    background:rgba(14,8,5,.94);
+    border:1px solid rgba(232,164,76,.24);
+    box-shadow:0 24px 54px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(10,5,3,.6);
+    backdrop-filter:blur(10px);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transform:translate(-50%,-8px);
+    transition:opacity .3s ease, transform .42s cubic-bezier(.2,.8,.2,1), visibility .3s;
+    z-index:9;
+  }
+  .nav__dd::before{
+    content:"";position:absolute;left:0;right:0;top:-14px;height:14px;
+  }
+  .nav__dd::after{
+    content:"";position:absolute;top:-4px;left:50%;width:7px;height:7px;
+    margin-left:-4px;transform:rotate(45deg);
+    background:rgba(14,8,5,.94);
+    border-left:1px solid rgba(232,164,76,.24);
+    border-top:1px solid rgba(232,164,76,.24);
+  }
+  .nav__item.open .nav__dd{
+    opacity:1;visibility:visible;pointer-events:auto;
+    transform:translate(-50%,0);
+  }
+  .nav__links .nav__dd a{
+    display:block;padding:10px 20px;position:relative;
+    text-decoration:none;color:var(--ink-dim);
+    font-family:var(--serif);font-weight:600;
+    font-size:13px;letter-spacing:.14em;
+    transition:color .3s ease, background .3s ease;
+  }
+  .nav__links .nav__dd a::after{display:none}
+  .nav__links .nav__dd a span{
+    display:block;margin-top:4px;
+    font-family:var(--sans);font-weight:300;
+    font-size:10.5px;letter-spacing:.08em;
+    color:rgba(183,168,142,.6);
+  }
+  .nav__links .nav__dd a:hover,
+  .nav__links .nav__dd a:focus-visible{
+    color:var(--amber);background:rgba(232,164,76,.08);
+    outline:none;
+  }
+  .nav__links .nav__dd a:hover span,
+  .nav__links .nav__dd a:focus-visible span{color:rgba(232,164,76,.62)}
+  .nav__links .nav__dd--repertoire a{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:14px;min-height:44px;white-space:nowrap;
+  }
+  .nav__links .nav__dd--repertoire .nav__region{
+    margin-top:0;font-size:11.5px;font-weight:400;letter-spacing:.06em;color:var(--ink-dim);
+  }
+  .nav__links .nav__dd--repertoire a:is(:hover,:focus-visible) .nav__region{color:var(--amber)}
+  .nav__dd-sep{height:1px;margin:7px 20px;background:rgba(239,228,206,.12)}
+
+  
+  .nav{--ink-dim:#d3c5ac;--amber:#edaf62;--sans:"Microsoft YaHei",sans-serif}
+  .nav__links .all-plays{border-bottom:1px solid #d6a66842}
+  .nav__links .nav__dd a[aria-current="page"]{color:var(--amber)}
+  .nav .seal{transition:filter .3s}
+  .nav .seal:hover{filter:brightness(1.25) drop-shadow(0 0 10px #e8a44c66)}
+  .nav .nav__trigger,.nav .nav__links>a{min-height:42px;display:flex;align-items:center}
+  .nav .nav__dd{max-height:calc(100vh - 98px);overflow:visible}
+  .nav .nav__item:last-of-type .nav__dd{left:auto;right:-32px;transform:translateY(-8px)}
+  .nav .nav__item:last-of-type.open .nav__dd{transform:none}
+  .nav .nav__item:last-of-type .nav__dd::after{left:auto;right:52px}
+  @media(max-width:760px){
+    .nav{padding:18px}
+    .nav__links{gap:10px}
+    .nav__trigger{letter-spacing:.12em;gap:4px;font-size:11px}
+    .nav__dd{min-width:170px}
+    .nav__dd--repertoire{min-width:184px}
+    .nav__links .nav__dd a{font-size:11.5px;padding:8px 12px}
+    .nav__dd-sep{margin:5px 12px}
+
+    .nav{padding:14px 16px}
+    .nav .seal{width:41px}
+    .nav__links{gap:clamp(6px,2.5vw,14px)}
+    .nav__links .nav__trigger,.nav__links>a{letter-spacing:.06em;font-size:13px}
+    .nav .nav__dd{padding-block:5px;top:calc(100% + 6px)}
+    .nav .nav__item:first-child .nav__dd{left:65%}
+    .nav__links .nav__dd--repertoire a{min-height:40px}
+  }
+  @media (max-height:370px){
+    .nav .nav__dd{overflow-y:auto;max-height:calc(100vh - 82px)}
+  }
+  .nav-note{
+    max-width:min(410px,90vw);margin:auto;color:#f0e3c9;background:#151b22;
+    border:1px solid #a77c47;padding:32px;line-height:1.95;font:16px/1.95 var(--serif);
+  }
+  .nav-note::backdrop{background:#050c17aa}
+  .nav-note h2{font:normal 25px/1.5 var(--serif);color:#edc58f;margin:0 0 14px}
+  .nav-note p{margin:0}
+  .nav-note button{position:absolute;right:4px;top:4px;width:40px;height:40px;cursor:pointer;background:none;border:none;color:inherit;font-size:24px}
+
+</style>
+<style>
+@font-face{font-family:Brush;src:url("./assets/craft.woff2") format("woff2");font-display:swap}
+:root{--ink:#fff1da;--serif:"Songti SC",STSong,SimSun,serif;--brush:Brush,STXingkai,KaiTi,var(--serif);--gold:#edc28d}
+*{box-sizing:border-box}
+body{margin:0;background:#09131f;color:var(--ink);font-family:var(--serif)}
+button,a{color:inherit;font:inherit;cursor:pointer}
+button{border:none;padding:0;background:none}
+:focus-visible{outline:2px solid #d08938;outline-offset:3px}
+.nav{padding-block:clamp(12px,2.7vh,28px);text-shadow:0 2px 6px #040914}
+.nav .nav__links{--ink-dim:#f4e4c8}
+.nav-note{color:var(--ink)}
+@media(max-height:520px){.nav{padding-block:5px}.nav .seal{width:38px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style>
+<style>
+body{min-height:100vh;padding:clamp(99px,13.4vh,130px) 5vw 4vh;background:linear-gradient(#04101daf,#101019b8),url("./assets/plays/stage.webp") center/cover fixed}
+.book{position:relative;max-width:1440px;margin:auto;display:grid;grid-template-columns:1.04fr 1fr;background:#e7cea0;color:#452519;box-shadow:0 22px 50px #04080ee0,0 0 0 1px #c3985e,0 0 0 9px #493022,0 0 0 10px #a17744;border-radius:4px}
+.book::before{content:"";pointer-events:none;position:absolute;inset:0;background:repeating-linear-gradient(0deg,#6138120a 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,#8f66310b 0 1px,transparent 1px 4px);z-index:2}
+.book>section{position:relative;background:radial-gradient(ellipse at 50% 45%,#fff3cd,#f2dfb9 62%,#dabe8d);box-shadow:inset 0 0 18px #7449234a;min-width:0}
+.book>section:after{position:absolute;inset:9px;content:"";border:1px solid #97663450;pointer-events:none}
+.tools{padding:clamp(22px,2.6vw,48px);display:flex;flex-direction:column;gap:clamp(9px,1.6vh,22px)}
+.tools:before,.window:before{content:"";position:absolute;inset:0 0 0 auto;width:6%;background:linear-gradient(90deg,transparent,#88582017 60%,#5a351540);pointer-events:none}
+header,.row,#parts,.try{display:flex;align-items:center;gap:8px}
+h1,h2{font:400 clamp(28px,2.5vw,43px)/1.16 var(--brush);margin:0 auto 0 0;letter-spacing:.05em}
+h2{font-size:clamp(19px,1.55vw,27px)}
+h2 small,#notice,#pigment{font:14px/1.55 var(--serif);color:#70432a;letter-spacing:.04em}
+h2 small{margin-left:7px}
+#pigment{color:#922e17}
+.book button{font-size:clamp(13px,1vw,17px);transition:background .2s,color .2s}
+header button,.try button,#parts button{border:1px solid #874c2f75;padding:.58em .85em;border-radius:2px}
+.book button:hover:enabled{color:#9b2e12;background:#fff3cf88}
+.book button:disabled{opacity:.42;cursor:default}
+#save,#parts [aria-pressed=true],.book .try [aria-pressed=true]{color:#fff0ce;background:#982e1d;border-color:#7c291f}
+#save:hover{background:#78241b}
+.row{padding-top:clamp(10px,1.6vh,25px);border-top:1px solid #986b3d47}
+#parts{gap:0}
+#parts button+button{border-left:none}
+.samples{display:flex;gap:min(1vw,14px)}
+.samples button{flex:1;min-width:0;display:grid;justify-items:center;gap:6px;padding:6px 0 8px;border:1px solid #865b334d;border-radius:2px;background:#cfaa6d22}
+.samples img{display:block;height:clamp(68px,11vh,135px);width:100%;object-fit:contain;pointer-events:none}
+#variants img{height:clamp(46px,7vh,90px)}
+.samples [aria-pressed=true]{background:#fff2c485;border-color:#992c17;box-shadow:0 0 0 1px #992c17;color:#8b2915;font-weight:bold}
+#paints{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+#paints button{display:grid;justify-items:center;gap:7px;font-size:13px;padding:4px 0}
+#paints button:before{content:"";width:clamp(24px,2.2vw,38px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ffffff35,transparent 35%,#26090437),var(--hue);box-shadow:0 1px 5px #57301568;border:2px solid #fff3d9}
+#paints [aria-pressed=true]:before{outline:1px solid #841b0d;outline-offset:3px}
+#notice{font-size:13px;min-height:22px}
+.window:before{right:auto;left:0;transform:rotate(180deg)}
+.signature{position:absolute;right:7%;top:7%;writing-mode:vertical-rl;font:clamp(25px,2vw,36px)/1 var(--brush);letter-spacing:.1em}
+.signature b{background:#9e321d;font:normal 13px/1.45 KaiTi,serif;color:#ffedbf;padding:6px 1px;margin-top:10px;align-self:center;letter-spacing:.11em}
+.try{position:absolute;justify-content:center;inset:auto 0 5%;gap:20px}
+#figure{position:absolute;inset:3% 6% 13%;filter:drop-shadow(2px 4px 4px #a35b1b27)}
+#figure svg{width:100%;height:100%;display:block;overflow:visible}
+#figure [data-part]{cursor:pointer}
+#figure [data-part]:hover{filter:brightness(1.12)}
+#figure .elbow{transform-box:view-box}
+.playing .near{transform-origin:365px 661px;animation:wave 3.2s ease-in-out infinite}
+.playing .far{transform-origin:689px 629px;animation:reply 3.2s ease-in-out infinite}
+.playing .head{transform-origin:527px 400px;animation:nod 3.2s ease-in-out infinite}
+@keyframes wave{35%,49%{transform:rotate(29deg)}75%{transform:rotate(-6deg)}}
+@keyframes reply{50%,60%{transform:rotate(-39deg)}}
+@keyframes nod{33%,47%{transform:rotate(-7deg)}70%{transform:rotate(4deg)}}
+@media(max-width:1000px){body{padding-inline:3vw}.tools{padding:21px}#parts button,header button{padding:.5em .65em}#paints button{font-size:12px}}
+@media(max-width:820px){
+ body{padding:82px 4vw 4vw}
+ .book{display:flex;flex-direction:column;box-shadow:0 0 0 5px #543126,0 0 0 6px #be955d}
+ .window{order:-1;position:sticky!important;top:0;height:clamp(230px,40svh,450px);z-index:3}
+ .try{flex-direction:column;left:auto;right:5%;bottom:7%;gap:5px}
+ .try button{font-size:12px;padding:.5em}
+ .signature{font-size:21px}
+ #figure{inset:3% 15% 2% 2%}
+ .samples img{height:75px}
+ #variants img{height:50px}
+ .tools{gap:12px}.tools:before,.window:before{display:none}
+ .samples{gap:8px}
+ .book h1{font-size:25px}
+ #paints{row-gap:6px}
+}
+@media(max-width:450px){#paints{grid-template-columns:repeat(4,1fr)}.book header{gap:4px}.tools{padding:18px}#parts button,header button{padding:.54em .5em}.nav .nav__dd{z-index:18}.samples button{font-size:12px}.try{right:4%}}
+@media(max-height:480px){.book .window{position:relative!important}.nav{padding-block:6px}body{padding-top:65px}}
+
+@media(prefers-reduced-motion:reduce){
+ .playing .near{transform:rotate(26deg)}
+ .playing .far{transform:rotate(-33deg)}
+ .playing .head{transform:rotate(-6deg)}
+}
+
+</style>
+
+
 </head>
 <body>
 <nav class="nav" aria-label="主导航"></nav>
@@ -35,5 +279,352 @@
     <div class="try"><button id="pose" type="button" aria-pressed="false">试演身段</button><button id="random">随心搭配</button></div>
   </section>
 </main>
+<script>
+(() => {
+  const nav = document.querySelector('.nav');
+  nav.innerHTML = `
+    <a class="seal" href="./index.html?home" aria-label="返回灯下影首页" title="返回首页">
+      <img src="./assets/flower-window.svg" width="52" height="52" alt="灯下影花窗标识">
+    </a>
+    <div class="nav__links">
+      <div class="nav__item">
+        <a class="nav__trigger" href="./plays.html" aria-haspopup="true" aria-expanded="false" aria-controls="repertoire-menu">剧目<i class="nav__caret"></i></a>
+        <div class="nav__dd nav__dd--repertoire" id="repertoire-menu">
+          <a class="all-plays" href="./plays.html#repertoire">剧目总览<span class="nav__region">四折</span></a>
+          <a href="./plays.html#xixiang">
+            西厢记<span class="nav__region">陕西·华县版</span>
+          </a>
+          <a href="./plays.html#queqiao">
+            鹊桥会<span class="nav__region">上海·七宝版</span>
+          </a>
+          <a href="./plays.html#jinwanchai">
+            金碗钗<span class="nav__region">陕西·渭南版</span>
+          </a>
+          <a href="./plays.html#baishe">
+            白蛇传<span class="nav__region">甘肃·环县版</span>
+          </a>
+        </div>
+      </div>
+      <span class="nav__dot"></span>
+      <div class="nav__item">
+        <a class="nav__trigger" href="#heritage" aria-haspopup="true" aria-expanded="false">传承<i class="nav__caret"></i></a>
+        <div class="nav__dd">
+          <a href="./origins.html">千年源流<span>从隔幕望影到各地流派</span></a>
+          <a href="#craft">刻染烫缀<span>一张牛皮上的雕刻与敷彩</span></a>
+          <a href="#masters">守艺人<span>一双手，撑起整座戏台</span></a>
+          <a href="#legacy">非遗保护<span>国家级非物质文化遗产</span></a>
+        </div>
+      </div>
+      <span class="nav__dot"></span>
+      <div class="nav__item">
+        <a class="nav__trigger" href="#workshop" aria-haspopup="true" aria-expanded="false">工坊<i class="nav__caret"></i></a>
+        <div class="nav__dd">
+          <a href="#experience">体验课<span>亲手挑一次影人</span></a>
+          <a href="./studio.html">定制影人<span>选冠饰、配衣袖，为影人敷彩</span></a>
+          <a href="#visit">研学与参观<span>走进幕布之后</span></a>
+        </div>
+      </div>
+      <span class="nav__dot"></span>
+      <a href="#about">关于</a>
+    </div>
+  `;
+  const theatre = document.getElementById('showcase');
+  if (theatre) {
+    nav.querySelectorAll('a[href^="./plays.html#"]').forEach(link => {
+      link.setAttribute('href', link.hash);
+    });
+  }
+
+  const sections = {
+    craft: '先把人物画在处理好的皮料上，沿轮廓雕出眉眼和衣纹，再敷上颜色。肩、肘、腕分开制作，用线缀成活动的关节。灯光从镂空处透出，花纹便落在了幕上。',
+    masters: '看张生行礼时，可以留意扇子和手腕。操纵影人的艺人一手稳住身杆，一手挑动手杆，让抬手、俯身、收扇各有节拍。',
+    legacy: '一出戏的传承，既要留下影人和唱本，也要把挑杆的手法、唱腔和锣鼓点教给下一代。点开影人的团扇，选「流派」可以了解这一折的地方版本。',
+    experience: '点左上角的花窗回到首页。先挑亮灯笼，试着挥袖、回身。再选「走步」，左右移动鼠标或在幕上拖动，看看影人的脚步和衣袖如何配合。',
+    visit: '从「剧目」里选一折，观察两位影人的动作如何呼应。点一下人物，在团扇上读戏文、找故事出处，再跟着版本资料探访当地皮影。',
+    about: '「灯下影」是一座可以亲手操纵影人的线上戏台。首页可以挑灯、走步、挥袖，点「今晚有戏」便可随一把油纸伞走入四折皮影戏。'
+  };
+  const note = document.createElement('dialog');
+  note.className = 'nav-note';
+  note.setAttribute('aria-labelledby','note-title');
+  note.innerHTML = '<button type="button" aria-label="关闭">×</button><h2 id="note-title"></h2><p></p>';
+  note.addEventListener('click', event => {
+    if (event.target === note || event.target.closest('button')) note.close();
+  });
+  const items = nav.querySelectorAll('.nav__item');
+  function expand(current) {
+    items.forEach(item => {
+      const active = item === current;
+      item.classList.toggle('open', active);
+      item.querySelector('.nav__trigger').setAttribute('aria-expanded', String(active));
+    });
+  }
+  items.forEach(item => {
+    const trigger = item.querySelector('.nav__trigger');
+    item.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && matchMedia('(hover:hover)').matches) expand(item);
+    });
+    item.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse' && !item.matches(':focus-within')) expand(null);
+    });
+    // A browser can drop the compatibility click immediately after a swipe.
+    let finger;
+    trigger.addEventListener('touchstart', event => {
+      finger = event.touches.length === 1 ? event.touches[0] : null;
+    }, {passive:true});
+    trigger.addEventListener('touchend', event => {
+      const end = event.changedTouches[0];
+      if (!finger || !event.cancelable || Math.hypot(end.clientX-finger.clientX, end.clientY-finger.clientY)>12) return;
+      event.preventDefault();
+      finger = null;
+      trigger.click();
+    }, {passive:false});
+    trigger.addEventListener('click', event => {
+      event.preventDefault();
+      expand(event.detail && matchMedia('(hover:hover)').matches ? item :
+        item.classList.contains('open') ? null : item);
+    });
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      nav.querySelector('.open .nav__trigger')?.focus();
+      expand(null);
+    }
+  });
+  document.addEventListener('focusin', event => {
+    if (!nav.contains(event.target)) expand(null);
+  });
+  document.addEventListener('click', event => {
+    const link = event.target.closest('.nav a');
+    if (link?.matches('.nav__trigger')) return;
+    expand(null);
+    if (!link) return;
+    const body = sections[link.hash.slice(1)];
+    if (!body) return;
+    event.preventDefault();
+    (document.fullscreenElement || document.body).append(note);
+    note.querySelector('h2').textContent = link.firstChild.textContent;
+    note.querySelector('p').textContent = body;
+    note.showModal();
+  });
+})();
+
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const dyes = [
+    ['藤黄','#e99116'],['朱砂','#bf321d'],['石绿','#237463'],['花青','#284e76'],
+    ['藕荷','#975170'],['赭石','#9c4a20'],['象牙','#f5dca1'],['墨棕','#432420']
+  ];
+  const parts=['冠饰','衣襟','衣袖','裙摆'];
+  const options=[['花翎','步摇','莲冠'],['对襟','云肩','霞帔'],['花袖','水袖','飞袖'],['百褶','曲裾','霓裳']];
+  const styles=[
+    ['金桂',[0,0,0,0],[0,1,0,0]],
+    ['绛雪',[1,1,1,1],[1,6,1,1]],
+    ['青鸾',[2,2,2,2],[2,0,6,2]],
+    ['芙蓉',[0,2,1,2],[4,4,4,6]]
+  ];
+  const crops=['315 0 455 397','340 362 330 366','86 519 400 525','150 729 815 750'];
+  const copy=x=>JSON.parse(JSON.stringify(x));
+  let state=copy(styles[0]), part=0;
+  const history=[];
+  const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  const ink='#541b0c', rouge='#9d2012', gold='#ffcd63';
+  const path=(d,fill,other='')=>'<path d="'+d+'" fill="'+fill+'" '+other+'/>';
+  const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+  const group=(attr,children)=>'<g '+attr+'>'+children+'</g>';
+  const at=(x,y,size,inside,rot=0)=>group('transform="translate('+x+' '+y+') rotate('+rot+') scale('+size+')"',inside);
+  const rotate=(n,unit)=>repeat(n,i=>group('transform="rotate('+360*i/n+')"',unit));
+  const use=(id,x,y,s=1,r=0)=>at(x,y,s,'<use href="#'+id+'"/>',r);
+  const pin=(x,y,r)=>circle(x,y,r,'url(#joint)')+circle(x,y,r*.33,'#481505')+circle(x-3,y-4,r*.14,'#eda140');
+  const flower=(x,y,r,angle=0)=>use('bloom',x,y,r/49,angle);
+  const vine=(x,y,s,r)=>use('vine',x,y,s,r);
+  const limb=(d,c,trim='')=>path(d,c)+path(d,'url(#leather)')+trim;
+  const rosette = rotate(12,path('M-3-9 Q-17-26 0-47 Q17-26 3-9 Z',rouge)+path('M0-16 Q-8-27 0-39 Q8-27 0-16','#ffe8a8'))+circle(0,0,12,gold)+circle(0,0,6,rouge);
+  const leaf = path('M0 0Q-17-26 3-55Q17-28 0 0M0 0Q-59-6-57-37Q-29-40 0 0M0 0Q47-8 50-37Q20-29 0 0',rouge)+path('M0 0Q-27-17-46-30M0 0L3-43M0 0L38-28','none');
+  const texture = '<defs><radialGradient id="joint"><stop stop-color="#350f04"/><stop offset=".76" stop-color="#330e07" stop-opacity=".93"/><stop offset="1" stop-color="#771900" stop-opacity=".8"/></radialGradient>'+
+    '<linearGradient id="leather" x2="1" y2=".45"><stop stop-color="#450f00" stop-opacity=".65"/><stop offset=".22" stop-color="#f96900" stop-opacity=".12"/><stop offset=".52" stop-color="#ffe197" stop-opacity=".25"/><stop offset=".8" stop-color="#ea6100" stop-opacity=".14"/><stop offset="1" stop-color="#350600" stop-opacity=".54"/></linearGradient>'+
+    '<pattern id="lace" width="126" height="132" patternUnits="userSpaceOnUse">'+
+    at(63,66,1,rotate(14,path('M0-17Q-11-31 0-54Q11-31 0-17','black','stroke="none"'))+circle(0,0,12,'black'))+
+    repeat(4,i=>at(i%2*126,Math.floor(i/2)*132,.72,rotate(8,path('M0-9 Q-17-27 0-44 Q17-27 0-9','black','stroke="none"'))))+'</pattern>'+
+    '<mask id="cuts" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="1500"><rect width="1000" height="1500" fill="white"/><rect width="1000" height="1500" fill="url(#lace)"/></mask>'+
+    '<g id="bloom" stroke="'+ink+'" stroke-width="1.6">'+rosette+'</g><g id="vine" stroke="'+ink+'" stroke-width="2">'+leaf+'</g></defs>';
+  const hand=path('M161 614Q116 617 77 604L36 587Q44 609 83 616Q49 622 24 657Q48 645 70 635L36 665Q56 662 84 640L61 666Q80 665 100 642L126 653L166 646Z','#f9cf7d')+
+    path('M84 616Q119 621 129 642M61 637L93 627M82 640L103 633','none');
+  function crown(type,c){
+    const base=limb('M405 222Q470 188 539 228L562 200Q514 170 436 177L395 199Z',c);
+    let ornament='';
+    if(type===0)ornament=path('M461 187Q355 135 414 67Q394 129 474 139Q405 82 509 67Q634-6 617 119Q598 61 564 95Q543 127 546 178L519 197Q505 132 540 91Q479 111 486 153L502 186Z',c)+
+      vine(506,154,1,-21)+vine(549,165,.83,49)+vine(454,161,.66,-60)+flower(506,57,46)+flower(400,117,33)+flower(608,126,36)+flower(434,71,24)+
+      repeat(3,i=>at(552+i*12,196,.72+i*.1,path('M0 0Q-5 144-13 202L0 220L13 202Q4 121 0 0Z',c)+repeat(11,j=>circle(0,51+j*14,3.9,'#fff3d4')),-39+i*4));
+    if(type===1)ornament=circle(536,135,81,'#331914')+circle(531,132,69,c)+
+      at(476,148,1,rotate(8,path('M0-8Q-48-38 0-99Q48-38 0-8Z',c)+path('M0-15Q-27-43 0-83Q26-41 0-15Z','#ffe7ad')))+
+      flower(476,148,57)+flower(584,131,44)+flower(610,192,33)+
+      repeat(5,i=>at(587+i*21,168-i*5,1,path('M0 0V'+(120+i%3*31),'none')+repeat(9,j=>circle(0,18+j*12,4,gold))+at(0,115+i%3*30,.7,path('M0 0Q-31 40 0 79Q30 40 0 0Z',c))));
+    if(type===2)ornament=repeat(7,i=>at(492,200,1-Math.abs(i-3)*.09,limb('M0 0Q-66-66 0-182Q66-66 0 0Z',c)+path('M0-33Q-31-67 0-144Q31-67 0-33Z',gold)+vine(0,-55,.84,0),(i-3)*23))+flower(491,141,50)+
+      path('M531 192Q746 52 741 137Q719 112 592 185Q670 169 711 245Q632 190 548 227Z',c);
+    return ornament+base+repeat(5,i=>flower(411+i*34,194+(i-1)**2*1.6,21));
+  }
+  function head(t,c){
+    return group('class="head" data-part="0"',
+      path('M473 237Q477 177 552 211C602 227 614 296 563 311C676 336 594 404 540 315L508 316Z M566 320Q605 359 611 340Q614 329 566 320Z','#351714','fill-rule="evenodd"')+
+      path('M422 209Q388 243 418 277L404 318Q405 327 420 321L427 329L421 333L431 342Q430 363 449 360Q478 358 505 317L524 288Q476 252 479 223Z','#ffe1a1')+
+      path('M415 280Q416 253 464 254Q438 258 415 280M422 294Q442 273 463 270Q438 279 422 294','#38130a')+
+      path('M421 294Q434 276 453 278Q436 295 421 294Z','#fff2cd')+circle(432,288,4,ink)+circle(420,257,3,rouge)+
+      path('M420 325Q428 325 438 320L430 330L421 334L430 334L438 320',rouge)+
+      path('M480 217Q463 266 506 287Q522 257 538 282Q562 248 535 220Z','#4b1a0d')+
+      path('M499 291 Q501 257 522 274 Q542 292 510 314Z M507 294Q526 280 514 301','#edb96c')+circle(511,311,6,rouge)+path('M512 316Q490 353 514 351Q529 346 512 316',gold)+crown(t,c));
+  }
+  function blouse(t,c){
+    let sash=['M429 401Q451 478 491 485L565 375L586 395Q528 475 468 606L444 587L475 514L413 454Z',
+      'M425 407Q447 463 546 377Q641 374 633 492Q581 457 541 509L469 556L409 514Q369 444 425 407Z',
+      'M434 395Q458 486 447 551Q495 437 557 378L598 402Q472 558 484 659L442 651Q455 504 413 417Z'][t];
+    return group('data-part="1"',limb('M418 405Q461 372 540 378Q622 395 578 529L550 601L451 635Q433 559 403 526Q374 474 418 405Z',c)+
+      path('M477 343Q499 391 425 418L432 486L463 495L551 386L519 298Q511 325 477 343','#ffdb91')+
+      path('M458 402Q512 443 548 377','none','stroke-dasharray="4 5" stroke-width="6"')+
+      path(sash,rouge)+repeat(6,i=>flower(548-i*18,402+i*34,16))+
+      path('M434 599L558 575L564 621L438 646Z',gold)+repeat(4,i=>flower(453+i*30,620-i*6,16)));
+  }
+  function sleeves(t,c,far){
+    const upper=far?'M548 459Q516 390 583 409Q634 422 713 604Q732 665 665 669L542 458Z':'M450 479Q419 381 391 425L318 636Q312 688 380 691Z';
+    const silk=[
+      'M396 668Q385 763 190 908Q143 814 146 603L365 611Q406 614 396 668Z',
+      'M399 667Q350 759 311 976Q75 877 141 598L356 611Q400 609 399 667Z',
+      'M400 665Q333 729 318 855Q204 780 74 889Q130 829 149 609L364 611Q400 612 400 665Z'
+    ][t];
+    const cuff=['M146 603Q141 814 190 908L236 869Q187 708 194 606Z','M141 598Q75 877 311 976L319 917Q140 829 186 600Z','M149 609Q130 829 74 889L140 844Q177 801 194 609Z'][t];
+    const f=far?'translate(689 629) rotate(23) scale(-.9 1) translate(-365 -661)':'';
+    return group('data-part="2"',limb(upper,c)+
+      (far?flower(625,518,39)+vine(604,480,.6,0):flower(383,542,32)+vine(396,500,.53,15))+
+      group('class="elbow '+(far?'far':'near')+'"',group('transform="'+f+'"',hand+group('mask="url(#cuts)"',limb(silk,c))+path(silk,'none','stroke-width="5"')+
+      path(cuff,rouge)+repeat(6,i=>flower([171,161,171][t]+[1.45,2,-1.55][t]*i*i,623+40*i,18))+
+      flower(277,691,65)+vine(292,796,.72,12)+vine(239,793,.62,-40)+pin(365,661,33)))+
+      (far?pin(570,436,28):''));
+  }
+  const petal = path('M-34-16 Q-30 56 0 54Q32 57 34-16Z',rouge)+path('M0 43Q-38 3-21-4L0 28L-7-6L7-6L2 27L23-6Q27 29 0 43Z','#ffdf96');
+  function skirt(t,c){
+    const outlines=[
+      'M447 611L552 599Q650 1091 889 1259Q812 1343 576 1380L470 1002L537 1377Q348 1386 258 1339L364 1006Q463 792 447 611Z',
+      'M447 611L552 599Q653 1037 816 1268Q776 1324 680 1326L673 1373Q428 1430 222 1329Q425 1119 447 611Z',
+      'M447 611L552 599Q589 966 888 1154Q936 1184 982 1167Q926 1283 733 1281L805 1345Q502 1437 219 1335L311 1232L232 1224Q441 985 447 611Z'
+    ];
+    const bands=[
+      'M258 1339Q368 1393 537 1377L529 1317Q371 1327 285 1279ZM576 1380Q812 1343 889 1259L844 1219Q786 1270 560 1318Z',
+      'M222 1329Q428 1430 673 1373L654 1312Q438 1355 267 1276ZM680 1326Q776 1324 816 1268L781 1212L650 1279Z',
+      'M219 1335Q502 1437 805 1345L759 1292Q528 1352 264 1283ZM733 1281Q926 1283 982 1167Q902 1225 696 1233Z'
+    ];
+    return group('data-part="3"',
+      path('M370 1326L351 1396Q243 1455 217 1394L196 1428Q270 1452 331 1428L341 1447L385 1440L395 1324ZM687 1324Q704 1430 644 1412L650 1440Q709 1441 768 1358L780 1367L802 1339L746 1280Z',c)+
+      group('mask="url(#cuts)"',limb(outlines[t],c))+path(outlines[t],'none','stroke-width="5"')+path(bands[t],rouge)+
+      (t===0?path('M506 675Q421 906 474 1002M526 681L652 1050L815 1235','none','stroke-width="10"')+pin(389,1030,37)+pin(551,1062,40):
+      t===1?limb('M454 672L549 644Q533 1019 807 1233Q473 1167 414 916Z',c)+vine(546,1000,1.6,-15)+flower(503,906,70):
+      path('M452 658Q465 962 257 1199Q508 1084 507 702Q577 1095 801 1230Q589 978 551 641Z',rouge)+repeat(7,i=>flower(518+3*i*i,710+i*64,30)))+
+      repeat(6,i=>flower(303+39*i,1322+4*i,18))+repeat(4,i=>flower(595+28*i,1348-7*i,17))+
+      (t===0?repeat(6,i=>at(292+42*i,1348+2*i*(5-i)+4*i,.72,petal,8-i*2))+repeat(7,i=>at(600+42*i,1371-7*i-1.53*i*i,.73,petal,-8-i*4)):'')+
+      path('M441 629L555 611L566 674L452 701Z',rouge)+flower(499,662,37)+pin(521,710,29));
+  }
+  // The standalone SVG is shared by the live articulated figure, swatches and PNG export.
+  function puppet([,shape,color],view='0 0 1040 1500',grain=false){
+    const hue=color.map(i=>dyes[i][1]);
+    const details=sleeves(shape[2],hue[2],true)+skirt(shape[3],hue[3])+blouse(shape[1],hue[1])+head(shape[0],hue[0])+sleeves(shape[2],hue[2],false);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+view+'" width="'+view.split(" ")[2]+'" height="'+view.split(" ")[3]+'" stroke="'+ink+'" stroke-linejoin="round" stroke-width="2.4">'+texture+
+      (grain?'<defs><filter id="grain" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".27" numOctaves="3" seed="14" result="f"/><feColorMatrix in="f" type="saturate" values="0" result="gray"/><feComponentTransfer in="gray" result="rough"><feFuncR type="linear" slope=".93" intercept=".34"/><feFuncG type="linear" slope=".93" intercept=".34"/><feFuncB type="linear" slope=".93" intercept=".34"/></feComponentTransfer><feComposite in="rough" in2="SourceGraphic" operator="in" result="inside"/><feBlend in="SourceGraphic" in2="inside" mode="multiply"/></filter></defs>':'')+
+      group(grain?'filter="url(#grain)"':'',details)+'</svg>';
+  }
+  const dataUrl=svg=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  function row(id,labels,select,preview){
+    const box=$(id);
+    box.replaceChildren();
+    labels.forEach((label,i)=>{
+      const button=document.createElement('button');
+      if(preview){
+        const image=new Image();
+        image.alt='';
+        image.src=dataUrl(preview(i));
+        button.append(image);
+      }
+      button.append(label);
+      button.onclick=()=>select(i);
+      box.append(button);
+    });
+  }
+  function mark(id,selected){
+    Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selected)));
+  }
+  function refreshParts(){
+    row('variants',options[part],i=>change(next=>next[1][part]=i),i=>{
+      const sample=copy(state);
+      sample[1][part]=i;
+      return puppet(sample,crops[part]);
+    });
+  }
+  function render(rebuild=true){
+    const preset=styles.findIndex(s=>JSON.stringify(s.slice(1))===JSON.stringify(state.slice(1)));
+    $('figure').innerHTML=puppet(state,undefined,true);
+    $('name').textContent=preset<0?'自选':styles[preset][0];
+    $('undo').disabled=!history.length;
+    if(rebuild)refreshParts();
+    mark('styles',preset);
+    mark('parts',part);
+    mark('variants',state[1][part]);
+    mark('paints',state[2][part]);
+    $('pigment').textContent=options[part][state[1][part]]+'  ·  '+dyes[state[2][part]][0];
+    $('notice').textContent='点影人也可选部件，选好后为它敷彩。';
+  }
+  function change(fn,rebuild=false){
+    const next=copy(state);
+    fn(next);
+    if(JSON.stringify(state)===JSON.stringify(next))return;
+    if(history.length>=60)history.shift();
+    history.push(state);
+    state=next;
+    render(rebuild);
+  }
+  const choose=i=>change(next=>next.splice(0,3,...copy(styles[i])),true);
+  function selectPart(i){part=i;render()}
+  row('styles',styles.map(s=>s[0]),choose,i=>puppet(styles[i]));
+  row('parts',parts,selectPart);
+  row('paints',dyes.map(d=>d[0]),i=>change(next=>next[2][part]=i,true));
+  dyes.forEach((d,i)=>$('paints').children[i].style.setProperty('--hue',d[1]));
+  $('figure').onclick=e=>{
+    const target=e.target.closest('[data-part]');
+    if(target)selectPart(+target.dataset.part);
+  };
+  $('undo').onclick=()=>{if(history.length){state=history.pop();render()}};
+  $('reset').onclick=()=>{part=0;choose(0);render()};
+  $('random').onclick=()=>change(next=>{
+    next[1]=options.map(opts=>Math.floor(Math.random()*opts.length));
+    next[2]=parts.map(()=>Math.floor(Math.random()*dyes.length));
+  },true);
+  $('pose').onclick=function(){
+    const on=$('figure').classList.toggle('playing');
+    this.textContent=on?'停下身段':'试演身段';
+    this.setAttribute('aria-pressed',String(on));
+  };
+  $('save').onclick=async()=>{
+    const svg=puppet(state,undefined,true);
+    const a=document.createElement('a');
+    const name='灯下影-'+$('name').textContent;
+    try{
+      const im=new Image();
+      im.src=dataUrl(svg);
+      await im.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=1664;
+      canvas.height=2400;
+      canvas.getContext('2d').drawImage(im,0,0,1664,2400);
+      a.href=canvas.toDataURL('image/png');
+      a.download=name+'.png';
+    }catch{
+      a.href=dataUrl(svg);
+      a.download=name+'.svg';
+    }
+    a.click();
+    $('notice').textContent='已生成透明底影人图，可在下载列表中查看。';
+  };
+  render();
+})();
+
+</script>
 </body>
 </html>

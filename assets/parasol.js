@@ -12,7 +12,7 @@
   const context = canvas.getContext('2d');
   const wheel = document.querySelector('.stage__wheel');
   const paper = new Image();
-  paper.src = './assets/plays/parasol.png';
+  paper.src = './assets/plays/parasol.webp';
   cover.hidden = false;
   const showcase = document.getElementById('showcase');
   showcase.inert = true;

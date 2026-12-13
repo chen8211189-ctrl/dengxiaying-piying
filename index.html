@@ -6,8 +6,165 @@
 <title>灯下影 · 非遗皮影戏</title>
 <link rel="icon" href="./assets/flower-window.svg">
 <meta name="description" content="隔幕观影，亲手挑灯。看四折皮影戏，走过千年源流，搭配自己的影人。">
-<link rel="stylesheet" href="./assets/navigation.css">
-<script src="./assets/navigation.js" defer></script>
+<style>
+  .nav{
+    position:absolute;top:0;left:0;right:0;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:clamp(20px,2.6vw,38px) clamp(20px,3.4vw,52px);
+    z-index:12;
+  }
+  .seal{
+    display:block;flex:none;width:clamp(44px,4vw,58px);height:auto;
+    filter:drop-shadow(0 2px 6px rgba(0,0,0,.55));
+  }
+  .seal img{display:block;width:100%;height:100%;object-fit:contain}
+  .nav__links{display:flex;align-items:center;gap:clamp(14px,2.6vw,42px)}
+  .nav__links a{
+    position:relative;
+    text-decoration:none;color:var(--ink-dim);
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(12px,1vw,14px);letter-spacing:.26em;
+    padding:6px 0;transition:color .35s ease;
+  }
+  .nav__links a::after{
+    content:"";position:absolute;left:0;right:.26em;bottom:0;height:1px;
+    background:linear-gradient(to right,var(--amber),rgba(232,164,76,.1));
+    transform:scaleX(0);transform-origin:left;
+    transition:transform .45s cubic-bezier(.2,.8,.2,1);
+  }
+  .nav__links a:hover{color:var(--ink)}
+  .nav__links a:hover::after{transform:scaleX(1)}
+  .nav__dot{width:3px;height:3px;border-radius:50%;background:rgba(239,228,206,.3)}
+
+  /* ---------- 导航下拉：从戏台幕布里展开的一角 ---------- */
+  .nav__item{position:relative}
+  .nav__trigger{
+    display:inline-flex;align-items:center;gap:9px;
+    text-decoration:none;color:var(--ink-dim);
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(12px,1vw,14px);letter-spacing:.26em;
+    padding:6px 0;position:relative;
+    background:none;border:0;cursor:pointer;
+    transition:color .35s ease;
+  }
+  .nav__trigger::after{
+    content:"";position:absolute;left:0;right:.26em;bottom:0;height:1px;
+    background:linear-gradient(to right,var(--amber),rgba(232,164,76,.1));
+    transform:scaleX(0);transform-origin:left;
+    transition:transform .45s cubic-bezier(.2,.8,.2,1);
+  }
+  .nav__trigger:hover,.nav__item.open .nav__trigger{color:var(--ink)}
+  .nav__trigger:hover::after,.nav__item.open .nav__trigger::after{transform:scaleX(1)}
+  .nav__caret{
+    display:inline-block;width:5px;height:5px;
+    border-right:1px solid currentColor;border-bottom:1px solid currentColor;
+    transform:translateY(-2px) rotate(45deg);
+    transition:transform .35s cubic-bezier(.2,.8,.2,1);
+    opacity:.75;
+  }
+  .nav__item.open .nav__caret,
+  .nav__item:hover .nav__caret{transform:translateY(1px) rotate(225deg);opacity:1}
+
+  .nav__dd{
+    position:absolute;top:calc(100% + 14px);left:50%;
+    min-width:212px;
+    padding:10px 0 12px;
+    background:rgba(14,8,5,.94);
+    border:1px solid rgba(232,164,76,.24);
+    box-shadow:0 24px 54px -20px rgba(0,0,0,.85), 0 0 0 1px rgba(10,5,3,.6);
+    backdrop-filter:blur(10px);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transform:translate(-50%,-8px);
+    transition:opacity .3s ease, transform .42s cubic-bezier(.2,.8,.2,1), visibility .3s;
+    z-index:9;
+  }
+  .nav__dd::before{
+    content:"";position:absolute;left:0;right:0;top:-14px;height:14px;
+  }
+  .nav__dd::after{
+    content:"";position:absolute;top:-4px;left:50%;width:7px;height:7px;
+    margin-left:-4px;transform:rotate(45deg);
+    background:rgba(14,8,5,.94);
+    border-left:1px solid rgba(232,164,76,.24);
+    border-top:1px solid rgba(232,164,76,.24);
+  }
+  .nav__item.open .nav__dd{
+    opacity:1;visibility:visible;pointer-events:auto;
+    transform:translate(-50%,0);
+  }
+  .nav__links .nav__dd a{
+    display:block;padding:10px 20px;position:relative;
+    text-decoration:none;color:var(--ink-dim);
+    font-family:var(--serif);font-weight:600;
+    font-size:13px;letter-spacing:.14em;
+    transition:color .3s ease, background .3s ease;
+  }
+  .nav__links .nav__dd a::after{display:none}
+  .nav__links .nav__dd a span{
+    display:block;margin-top:4px;
+    font-family:var(--sans);font-weight:300;
+    font-size:10.5px;letter-spacing:.08em;
+    color:rgba(183,168,142,.6);
+  }
+  .nav__links .nav__dd a:hover,
+  .nav__links .nav__dd a:focus-visible{
+    color:var(--amber);background:rgba(232,164,76,.08);
+    outline:none;
+  }
+  .nav__links .nav__dd a:hover span,
+  .nav__links .nav__dd a:focus-visible span{color:rgba(232,164,76,.62)}
+  .nav__links .nav__dd--repertoire a{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:14px;min-height:44px;white-space:nowrap;
+  }
+  .nav__links .nav__dd--repertoire .nav__region{
+    margin-top:0;font-size:11.5px;font-weight:400;letter-spacing:.06em;color:var(--ink-dim);
+  }
+  .nav__links .nav__dd--repertoire a:is(:hover,:focus-visible) .nav__region{color:var(--amber)}
+  .nav__dd-sep{height:1px;margin:7px 20px;background:rgba(239,228,206,.12)}
+
+  
+  .nav{--ink-dim:#d3c5ac;--amber:#edaf62;--sans:"Microsoft YaHei",sans-serif}
+  .nav__links .all-plays{border-bottom:1px solid #d6a66842}
+  .nav__links .nav__dd a[aria-current="page"]{color:var(--amber)}
+  .nav .seal{transition:filter .3s}
+  .nav .seal:hover{filter:brightness(1.25) drop-shadow(0 0 10px #e8a44c66)}
+  .nav .nav__trigger,.nav .nav__links>a{min-height:42px;display:flex;align-items:center}
+  .nav .nav__dd{max-height:calc(100vh - 98px);overflow:visible}
+  .nav .nav__item:last-of-type .nav__dd{left:auto;right:-32px;transform:translateY(-8px)}
+  .nav .nav__item:last-of-type.open .nav__dd{transform:none}
+  .nav .nav__item:last-of-type .nav__dd::after{left:auto;right:52px}
+  @media(max-width:760px){
+    .nav{padding:18px}
+    .nav__links{gap:10px}
+    .nav__trigger{letter-spacing:.12em;gap:4px;font-size:11px}
+    .nav__dd{min-width:170px}
+    .nav__dd--repertoire{min-width:184px}
+    .nav__links .nav__dd a{font-size:11.5px;padding:8px 12px}
+    .nav__dd-sep{margin:5px 12px}
+
+    .nav{padding:14px 16px}
+    .nav .seal{width:41px}
+    .nav__links{gap:clamp(6px,2.5vw,14px)}
+    .nav__links .nav__trigger,.nav__links>a{letter-spacing:.06em;font-size:13px}
+    .nav .nav__dd{padding-block:5px;top:calc(100% + 6px)}
+    .nav .nav__item:first-child .nav__dd{left:65%}
+    .nav__links .nav__dd--repertoire a{min-height:40px}
+  }
+  @media (max-height:370px){
+    .nav .nav__dd{overflow-y:auto;max-height:calc(100vh - 82px)}
+  }
+  .nav-note{
+    max-width:min(410px,90vw);margin:auto;color:#f0e3c9;background:#151b22;
+    border:1px solid #a77c47;padding:32px;line-height:1.95;font:16px/1.95 var(--serif);
+  }
+  .nav-note::backdrop{background:#050c17aa}
+  .nav-note h2{font:normal 25px/1.5 var(--serif);color:#edc58f;margin:0 0 14px}
+  .nav-note p{margin:0}
+  .nav-note button{position:absolute;right:4px;top:4px;width:40px;height:40px;cursor:pointer;background:none;border:none;color:inherit;font-size:24px}
+
+</style>
+
 <style>
   @font-face{
     font-family:"Ma Shan Zheng";
@@ -679,7 +836,7 @@
 
 <!-- 首页 -->
 <main id="home">
-  <div class="bg"><div class="bg__scene"><img id="homeBg" src="./assets/A_cinematic_Chinese_ink_wash_a_2026-11-28T08-57-21.png" alt="月夜下的水墨戏台，中央一方透光的幕布"></div></div>
+  <div class="bg"><div class="bg__scene"><img id="homeBg" fetchpriority="high" src="./assets/A_cinematic_Chinese_ink_wash_a_2026-11-28T08-57-21.webp" alt="月夜下的水墨戏台，中央一方透光的幕布"></div></div>
   <div class="home-mark-hide" aria-hidden="true"></div>
   <div class="home-tint"><div class="tint-cool"></div><div class="tint-warm"></div></div>
   <div class="vig"></div>
@@ -1140,6 +1297,7 @@
   function go(i, manual){
     if (opened) return;
     if (i >= VIEWS.length){ open(); return; }
+    if(films[i+1]) films[i+1].preload='auto';
     const prev = idx;
     idx = i;
 
@@ -1175,6 +1333,7 @@
   function open(){
     if (opened) return;
     opened = true;
+    films.forEach(function(f){ f.pause();f.preload='none'; });
     fadeOutMusic(); // 配乐只陪片头，进首页即收
     // 先让首页亮起来，再把片头溶解掉——两者交叠，不经过黑屏
     home.classList.add('on');
@@ -1223,7 +1382,7 @@
     intro.classList.add('done');
     opened = true;
   } else {
-    films.forEach(function(f){ f.preload="auto"; }); go(startView, true);
+    go(startView, true);
   }
 
   let idle = null;
@@ -1514,6 +1673,136 @@
     });
   }
 })();
+</script>
+<script>
+(() => {
+  const nav = document.querySelector('.nav');
+  nav.innerHTML = `
+    <a class="seal" href="./index.html?home" aria-label="返回灯下影首页" title="返回首页">
+      <img src="./assets/flower-window.svg" width="52" height="52" alt="灯下影花窗标识">
+    </a>
+    <div class="nav__links">
+      <div class="nav__item">
+        <a class="nav__trigger" href="./plays.html" aria-haspopup="true" aria-expanded="false" aria-controls="repertoire-menu">剧目<i class="nav__caret"></i></a>
+        <div class="nav__dd nav__dd--repertoire" id="repertoire-menu">
+          <a class="all-plays" href="./plays.html#repertoire">剧目总览<span class="nav__region">四折</span></a>
+          <a href="./plays.html#xixiang">
+            西厢记<span class="nav__region">陕西·华县版</span>
+          </a>
+          <a href="./plays.html#queqiao">
+            鹊桥会<span class="nav__region">上海·七宝版</span>
+          </a>
+          <a href="./plays.html#jinwanchai">
+            金碗钗<span class="nav__region">陕西·渭南版</span>
+          </a>
+          <a href="./plays.html#baishe">
+            白蛇传<span class="nav__region">甘肃·环县版</span>
+          </a>
+        </div>
+      </div>
+      <span class="nav__dot"></span>
+      <div class="nav__item">
+        <a class="nav__trigger" href="#heritage" aria-haspopup="true" aria-expanded="false">传承<i class="nav__caret"></i></a>
+        <div class="nav__dd">
+          <a href="./origins.html">千年源流<span>从隔幕望影到各地流派</span></a>
+          <a href="#craft">刻染烫缀<span>一张牛皮上的雕刻与敷彩</span></a>
+          <a href="#masters">守艺人<span>一双手，撑起整座戏台</span></a>
+          <a href="#legacy">非遗保护<span>国家级非物质文化遗产</span></a>
+        </div>
+      </div>
+      <span class="nav__dot"></span>
+      <div class="nav__item">
+        <a class="nav__trigger" href="#workshop" aria-haspopup="true" aria-expanded="false">工坊<i class="nav__caret"></i></a>
+        <div class="nav__dd">
+          <a href="#experience">体验课<span>亲手挑一次影人</span></a>
+          <a href="./studio.html">定制影人<span>选冠饰、配衣袖，为影人敷彩</span></a>
+          <a href="#visit">研学与参观<span>走进幕布之后</span></a>
+        </div>
+      </div>
+      <span class="nav__dot"></span>
+      <a href="#about">关于</a>
+    </div>
+  `;
+  const theatre = document.getElementById('showcase');
+  if (theatre) {
+    nav.querySelectorAll('a[href^="./plays.html#"]').forEach(link => {
+      link.setAttribute('href', link.hash);
+    });
+  }
+
+  const sections = {
+    craft: '先把人物画在处理好的皮料上，沿轮廓雕出眉眼和衣纹，再敷上颜色。肩、肘、腕分开制作，用线缀成活动的关节。灯光从镂空处透出，花纹便落在了幕上。',
+    masters: '看张生行礼时，可以留意扇子和手腕。操纵影人的艺人一手稳住身杆，一手挑动手杆，让抬手、俯身、收扇各有节拍。',
+    legacy: '一出戏的传承，既要留下影人和唱本，也要把挑杆的手法、唱腔和锣鼓点教给下一代。点开影人的团扇，选「流派」可以了解这一折的地方版本。',
+    experience: '点左上角的花窗回到首页。先挑亮灯笼，试着挥袖、回身。再选「走步」，左右移动鼠标或在幕上拖动，看看影人的脚步和衣袖如何配合。',
+    visit: '从「剧目」里选一折，观察两位影人的动作如何呼应。点一下人物，在团扇上读戏文、找故事出处，再跟着版本资料探访当地皮影。',
+    about: '「灯下影」是一座可以亲手操纵影人的线上戏台。首页可以挑灯、走步、挥袖，点「今晚有戏」便可随一把油纸伞走入四折皮影戏。'
+  };
+  const note = document.createElement('dialog');
+  note.className = 'nav-note';
+  note.setAttribute('aria-labelledby','note-title');
+  note.innerHTML = '<button type="button" aria-label="关闭">×</button><h2 id="note-title"></h2><p></p>';
+  note.addEventListener('click', event => {
+    if (event.target === note || event.target.closest('button')) note.close();
+  });
+  const items = nav.querySelectorAll('.nav__item');
+  function expand(current) {
+    items.forEach(item => {
+      const active = item === current;
+      item.classList.toggle('open', active);
+      item.querySelector('.nav__trigger').setAttribute('aria-expanded', String(active));
+    });
+  }
+  items.forEach(item => {
+    const trigger = item.querySelector('.nav__trigger');
+    item.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && matchMedia('(hover:hover)').matches) expand(item);
+    });
+    item.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse' && !item.matches(':focus-within')) expand(null);
+    });
+    // A browser can drop the compatibility click immediately after a swipe.
+    let finger;
+    trigger.addEventListener('touchstart', event => {
+      finger = event.touches.length === 1 ? event.touches[0] : null;
+    }, {passive:true});
+    trigger.addEventListener('touchend', event => {
+      const end = event.changedTouches[0];
+      if (!finger || !event.cancelable || Math.hypot(end.clientX-finger.clientX, end.clientY-finger.clientY)>12) return;
+      event.preventDefault();
+      finger = null;
+      trigger.click();
+    }, {passive:false});
+    trigger.addEventListener('click', event => {
+      event.preventDefault();
+      expand(event.detail && matchMedia('(hover:hover)').matches ? item :
+        item.classList.contains('open') ? null : item);
+    });
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      nav.querySelector('.open .nav__trigger')?.focus();
+      expand(null);
+    }
+  });
+  document.addEventListener('focusin', event => {
+    if (!nav.contains(event.target)) expand(null);
+  });
+  document.addEventListener('click', event => {
+    const link = event.target.closest('.nav a');
+    if (link?.matches('.nav__trigger')) return;
+    expand(null);
+    if (!link) return;
+    const body = sections[link.hash.slice(1)];
+    if (!body) return;
+    event.preventDefault();
+    (document.fullscreenElement || document.body).append(note);
+    note.querySelector('h2').textContent = link.firstChild.textContent;
+    note.querySelector('p').textContent = body;
+    note.showModal();
+  });
+})();
+
 </script>
 </body>
 </html>
