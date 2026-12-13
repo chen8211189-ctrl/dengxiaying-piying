@@ -27,10 +27,9 @@
       <div class="nav__item">
         <a class="nav__trigger" href="#heritage" aria-haspopup="true" aria-expanded="false">传承<i class="nav__caret"></i></a>
         <div class="nav__dd">
-          <a href="./origins.html">千年源流<span>从隔幕望影到各地流派</span></a>
-          <a href="#craft">刻染烫缀<span>一张牛皮上的雕刻与敷彩</span></a>
+          <a href="./making.html">刻染烫缀<span>一张牛皮上的雕刻与敷彩</span></a>
           <a href="#masters">守艺人<span>一双手，撑起整座戏台</span></a>
-          <a href="#legacy">非遗保护<span>国家级非物质文化遗产</span></a>
+          <a href="./arts.html">皮影延伸<span>琴棋书画，四艺入影</span></a>
         </div>
       </div>
       <span class="nav__dot"></span>
@@ -54,9 +53,7 @@
   }
 
   const sections = {
-    craft: '先把人物画在处理好的皮料上，沿轮廓雕出眉眼和衣纹，再敷上颜色。肩、肘、腕分开制作，用线缀成活动的关节。灯光从镂空处透出，花纹便落在了幕上。',
     masters: '看张生行礼时，可以留意扇子和手腕。操纵影人的艺人一手稳住身杆，一手挑动手杆，让抬手、俯身、收扇各有节拍。',
-    legacy: '一出戏的传承，既要留下影人和唱本，也要把挑杆的手法、唱腔和锣鼓点教给下一代。点开影人的团扇，选「流派」可以了解这一折的地方版本。',
     experience: '点左上角的花窗回到首页。先挑亮灯笼，试着挥袖、回身。再选「走步」，左右移动鼠标或在幕上拖动，看看影人的脚步和衣袖如何配合。',
     visit: '从「剧目」里选一折，观察两位影人的动作如何呼应。点一下人物，在团扇上读戏文、找故事出处，再跟着版本资料探访当地皮影。',
     about: '「灯下影」是一座可以亲手操纵影人的线上戏台。首页可以挑灯、走步、挥袖，点「今晚有戏」便可随一把油纸伞走入四折皮影戏。'
