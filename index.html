@@ -1817,8 +1817,6 @@ function improved(source,done){
    if(el.tagName==='SOURCE'&&!matchMedia(el.media).matches)return;
    improved(el.dataset.large,url=>{if(el.tagName==='SOURCE')el.srcset=url;else el.src=url});
   });
-  const pre=document.createElement('link');
-  pre.rel='prefetch'; pre.href='./plays.html'; document.head.append(pre);
   </script></body>
 </html>
 
